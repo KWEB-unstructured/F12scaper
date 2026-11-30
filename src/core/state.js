@@ -109,16 +109,18 @@ export function resetProgress() {
 }
 
 /**
- * 8단계에서 POST /api/verify 로 보낼 본문 (docs/contracts.md 3절).
- * 조각(fragments)은 보내지 않는다. 최종 정답은 플레이어가 조각을 조합해 입력한 값이고, 서버가 FINAL_ANSWER 와 비교한다.
+ * 8단계 종료 요청(POST /system/terminate = /api/verify)의 본문 (docs/contracts.md 3절).
+ * 조각(fragments)은 보내지 않는다. 최종 키는 플레이어가 조각을 조합한 값이고, 서버가 FINAL_ANSWER 와 비교한다.
+ * 8단계 화면은 이 중 기록용 필드(sessionId·hints·stageTimes)만 골라 플레이어의 fetch 본문에 덧붙인다.
+ * 정답 필드 이름은 2026-11-24 결정 1 에 따라 answer → key.
  * @param {Progress} p
- * @param {string} answer          플레이어가 입력한 최종 답
+ * @param {string} key             플레이어가 조합한 최종 키
  * @param {number} [stageId]       지금 푸는 단계. 이 단계의 진행 중 시간도 stageTimes 에 포함한다
  */
-export function getVerifyPayload(p, answer, stageId = p.stage) {
+export function getVerifyPayload(p, key, stageId = p.stage) {
   return {
     sessionId: p.sessionId,
-    answer,
+    key,
     hints: { ...p.hints },
     stageTimes: { ...p.stageTimes, [stageId]: Date.now() - p.stageEnteredAt },
   };

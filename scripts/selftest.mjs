@@ -63,13 +63,14 @@ await test('resetProgress: 저장과 role 쿠키 삭제', () => {
   assert.match(document.cookie, /role=; max-age=0/);
 });
 
-await test('getVerifyPayload: contracts.md 의 /api/verify 요청 형식', () => {
+await test('getVerifyPayload: contracts.md 의 /system/terminate 요청 형식 (정답 필드는 key)', () => {
   const p = state.createProgress({ sessionId: 'sid', nickname: 'n', startedAt: 'x' });
   p.hints = { 1: 2 };
   p.stageTimes = { 1: 5000 };
   p.stage = 8;
   const body = state.getVerifyPayload(p, 'abc');
-  assert.deepEqual(Object.keys(body).sort(), ['answer', 'hints', 'sessionId', 'stageTimes']);
+  assert.deepEqual(Object.keys(body).sort(), ['hints', 'key', 'sessionId', 'stageTimes']);
+  assert.equal(body.key, 'abc');
   assert.deepEqual(body.hints, { 1: 2 });
   assert.equal(body.stageTimes[1], 5000);
   assert.ok(body.stageTimes[8] >= 0);
@@ -105,11 +106,13 @@ await test('7단계: 진짜 조각 → answerHash 일치, 화면에는 매번 �
   // assembleParts 가 만드는 진짜 값을 가로채려고 String.fromCharCode 를 감싼다
   const built = [];
   const sandboxString = { fromCharCode: (c) => { built.push(c); return String.fromCharCode(c); } };
-  runInNewContext(readFileSync(new URL('../public/stages/stage7-flash.js', import.meta.url), 'utf8'), { window: win, setTimeout, clearTimeout, String: sandboxString });
+  const flashSrc = readFileSync(new URL('../public/stages/stage7-flash.js', import.meta.url), 'utf8');
+  const codeCount = JSON.parse(/const CODES = (\[[^\]]*\])/.exec(flashSrc)[1]).length;
+  runInNewContext(flashSrc, { window: win, setTimeout, clearTimeout, String: sandboxString });
   win.stage7Flash.start(box);
   await new Promise((r) => setTimeout(r, 1800));
   win.stage7Flash.stop();
-  const real = String.fromCharCode(...built.slice(0, 5));
+  const real = String.fromCharCode(...built.slice(0, codeCount));
   assert.equal(await hashAnswer(real), stage7.answerHash);
   const decoys = shown.filter((v) => /^[a-z0-9]+$/.test(v));
   assert.ok(decoys.length, '조각이 한 번도 표시되지 않음');
@@ -121,7 +124,10 @@ await test('7단계: 진짜 조각 → answerHash 일치, 화면에는 매번 �
 
 await test('7단계: 소스에 조각 원문이 문자열로 없음', async () => {
   const src = readFileSync(new URL('../public/stages/stage7-flash.js', import.meta.url), 'utf8');
-  assert.equal(/['"`]test7['"`]/i.test(src), false);
+  // 원문을 테스트에 적지 않으려고, 파일의 CODES 를 풀어서 그 값이 문자열로 들어 있지 않은지 본다
+  const codes = JSON.parse(/const CODES = (\[[^\]]*\])/.exec(src)[1]);
+  const real = String.fromCharCode(...codes.map((c, i) => c ^ ((i * 7 + 13) & 63)));
+  assert.equal(new RegExp(`['"\`]${real}['"\`]`, 'i').test(src), false);
 });
 
 if (failed) {

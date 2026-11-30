@@ -12,7 +12,7 @@
 - `npm run dev` — Vite 개발 서버. `/api/*` 도 vite.config.js 의 플러그인이 같이 띄운다 (Vercel 로그인 불필요)
 - `npm run build` — 프로덕션 빌드 (소스맵 없음. Sources 에서 읽힐 퍼즐 코드는 `public/stages/`)
 - `npm run hash -- "정답"` — stageN.js 의 answerHash 값 만들기
-- `.env.local` 이 없으면 API 는 mock 응답을 준다. 임시 정답은 `test1` ~ `test8`
+- `.env.local` 이 없으면 API 는 mock 응답을 준다. 1~7단계 정답은 각 단계 파일의 퍼즐 안에 있고, 8단계 mock 최종 키는 `test8`
 
 ## 이 게임이라서 지켜야 하는 규칙
 1. **React·Vue·Tailwind 금지.** 플레이어가 Elements 에서 고친 DOM 을 프레임워크가 덮어쓰고, 유틸리티 클래스는 Styles 패널을 읽기 어렵게 만든다.

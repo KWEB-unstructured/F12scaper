@@ -153,7 +153,7 @@
     display: none;
   }
   .board-secret::after {
-    content: '이 문장은 HTML 에 없어요. 그래서 그들은 읽지 못하죠.\A여섯 번째 조각: test6';
+    content: '이 문장은 HTML 에 없어요. 그래서 그들은 읽지 못하죠.\A여섯 번째 조각: echo';
     white-space: pre-line;
     color: var(--fg);
     letter-spacing: normal;

@@ -10,23 +10,23 @@
 // 대사·힌트는 초안. TODO(형씨): 다듬기
 
 /** 퍼즐 안에 숨긴 원문(규칙 7 예외). 정답을 확정하면 이 값과 answerHash 를 같이 바꾼다. */
-const ACCESS_KEY = 'test2'; // TODO(정씨): 임시 정답 test2
+const ACCESS_KEY = 'door';
 
 /** @type {import('./types.js').Stage} */
 export default {
   id: 2,
   title: '사라진 다음 장',
-  tool: 'Elements — Styles',
+  tool: 'Elements(요소) — Styles(스타일)',
   toolUsage: 'CSS를 그 자리에서 고쳐 보며 레이아웃이 깨진 원인을 찾는다.',
   guide: [
     '글이 두 장으로 나뉘어 있는데… "다음 장" 버튼이 없네? 누가 일부러 숨겨 놓은 것 같아.',
-    '이번에도 Elements 탭이야. 요소를 하나 클릭하면 옆이나 아래에 Styles 패널이 같이 보일 거야.',
-    'Styles 에 적힌 줄 왼쪽에 마우스를 올리면 체크박스가 나와. 체크를 끄면 그 스타일이 바로 꺼져.',
+    '이번에도 Elements(요소) 탭이야. 요소를 하나 클릭하면 옆이나 아래에 Styles(스타일) 패널이 같이 보일 거야.',
+    'Styles(스타일) 에 적힌 줄 왼쪽에 마우스를 올리면 체크박스가 나와. 체크를 끄면 그 스타일이 바로 꺼져.',
   ],
-  answerHash: '0a339d4640c859174fe82f1fc0207c2139184509c8d2782baa85cc731058f5cb', // 임시 정답 test2
+  answerHash: '46b9a519e6a61ff98542f53fd8c64177980d21fb827451193298431da00066d4', // 원문은 위 ACCESS_KEY
   hints: [
     '버튼이 지워진 게 아니라 "안 보이게" 설정돼 있을 수도 있어. 화면 대신 버튼이 있어야 할 자리의 코드를 보자.',
-    '"목록으로" 버튼 위에서 오른쪽 클릭 → "검사". 바로 아래 <button class="next"> 줄을 클릭하고, Styles 맨 위 element.style 에서 버튼을 숨기는 줄의 체크를 꺼 보자.',
+    '"목록으로" 버튼 위에서 오른쪽 클릭 → "검사". 바로 아래 <button class="next"> 줄을 클릭하고, Styles(스타일) 맨 위 element.style 에서 버튼을 숨기는 줄의 체크를 꺼 보자.',
     'element.style 의 display: none 체크를 끄면(또는 그 줄을 지우면) "다음 장" 버튼이 나타나. 눌러서 나온 두 번째 조각을 아래 입력창에 입력하자.',
   ],
   // 오답 경고는 크롤러가 말한다
