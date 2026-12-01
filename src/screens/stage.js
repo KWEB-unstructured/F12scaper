@@ -1,19 +1,24 @@
 // 담당: 정씨(화면 구성·디자인) · 형씨(진행 규칙은 core/game.js)
-// 단계 화면: 화면 전체를 쓰는 "갇힌 사이트" 게임 화면
+// 단계 화면: 프롤로그의 그 블로그(THE ARCHIVE) 안에 갇힌 화면 (2026-12-01 시안 D). 단계 하나 = 비공개 글 한 편.
+// 가짜 브라우저 창·위 HUD 막대는 없앴다. 플레이어는 이미 화면 "안"에 들어와 있다.
 //
-//   .game
-//     .hud          상단: 구간·단계 번호·이름 · 인증 키 조각 n/7 · 기록 · ☰ 메뉴(처음부터 다시)
-//                   (단계 진행 점 8칸은 조각 7칸과 겹쳐서 뺐다. 몇 단계인지는 "STAGE n / 8" 글자로 본다)
-//     .site         가운데: 가짜 브라우저 창 (주소창 + 정보 표시줄 + 퍼즐)
-//       .infobar    주인공 독백(시작 대사·힌트)이 뜨는 곳. 이미 받은 힌트는 ‹ › 로 다시 본다
-//       .puzzle     퍼즐이 mount 되는 곳. 단계 파일들이 .puzzle[data-puzzle] 을 전제로 하므로 바꾸지 않는다
-//     .game-bar     아래: 정답 입력(터미널) + 힌트 보기
-//     .dlg          단계를 처음 시작할 때 시작 대사를 대사창으로 (ui/dialogue.js)
-//     .game-toast   크롤러 경고 (입력창 위에서 떠올랐다 사라짐) + 화면 가장자리 붉게
-//     (8단계)       입력창 없음. 콘솔 fetch('/system/terminate') 를 감싸 결과를 받는다 (screens/terminate-fetch.js)
-//     크롤러 흔적  단계에 들어올 때 콘솔 로그, 통과 직후 고쳐 둔 퍼즐 화면 되돌리기 (content/crawler.js · 결정 4)
-//     .il           이야기 장면 (ui/interlude.js). 단계 통과 뒤 'after-N', 4단계 반전 'reveal' 등을 화면 전체에 덮어 튼다
+//   .game.blog
+//     .blog-head      머리 막대 (#222): 사이트 이름 · 메뉴 글자 · ☰ (기록 · 처음부터 다시)
+//     .blog-strip     좁은 화면(600px 이하)에서만: 옆줄을 접은 한 줄 (방문자 · 시간 · 조각)
+//     .blog-scroll    본문 + 옆줄 (여기만 스크롤된다)
+//       .post-body    글 머리(분류·날짜·제목) + .puzzle
+//         .puzzle     퍼즐이 mount 되는 곳. 단계 파일들이 .puzzle[data-puzzle] 을 전제로 하므로 바꾸지 않는다.
+//                     Elements 에서 찾기 쉽도록 DOM 에서 옆줄보다 앞에 둔다
+//       .reply        댓글란 = 정답 입력. 크롤러 경고는 여기 댓글로 달린다 (+ 화면 가장자리 붉게)
+//       .side         옆줄 (#eee): VISITOR · 머문 시간 · 인증 키 조각 · 비공개 글 목록 · 최근 메모(→ 기록 창)
+//     .say            ctx.say 혼잣말: 블로그 위에 겹쳐 뜨는 짧은 자막
+//     .dlg            단계를 처음 시작할 때 시작 대사 · 도움말을 대사창으로 (ui/dialogue.js)
+//     (8단계)         입력칸 없음. 콘솔 fetch('/system/terminate') 를 감싸 결과를 받는다 (screens/terminate-fetch.js)
+//     크롤러 흔적    단계에 들어올 때 콘솔 로그, 통과 직후 고쳐 둔 퍼즐 화면 되돌리기 (content/crawler.js · 결정 4)
+//     .il             이야기 장면 (ui/interlude.js). 단계 통과 뒤 'after-N', 4단계 반전 'reveal' 등을 화면 전체에 덮어 튼다
 //
+// 블로그 색은 styles/base.css 의 "단계 화면" 구역에서 퍼즐 토큰(--panel-2, --fg …)을 밝게 다시 정해서 입힌다.
+// 퍼즐 영역에는 블로그 전용 규칙이 걸리지 않게 한다 (Styles 패널을 읽기 쉽게, CLAUDE.md 규칙 2).
 // 화자 이름·진행률 라벨·문구는 content/ 데이터 파일에서 읽는다. 대사·힌트는 textContent 로만 넣는다.
 import {
   currentStage,
@@ -31,9 +36,12 @@ import {
 import { loadProgress, resetProgress, saveProgress, getVerifyPayload } from '../core/state.js';
 import { verifyFinal } from '../core/api.js';
 import { formatDuration } from '../core/format.js';
-import { DEFAULT_TAUNTS, HINT_SUGGEST, PROMPT, SERVER_DOWN, TOO_MANY_ATTEMPTS, TERMINATE_REJECTED, GAME_UI, STAGE_CLEAR, stageUrl } from '../content/story.js';
+import { DEFAULT_TAUNTS, HINT_SUGGEST, SERVER_DOWN, TOO_MANY_ATTEMPTS, TERMINATE_REJECTED, GAME_UI, BLOG_UI, STAGE_CLEAR, SITE_NAME } from '../content/story.js';
+import { ARCHIVE } from '../content/prologue.js';
 import { speakerName, DEFAULT_SPEAKER, PROGRESS_LABEL, wrongAlertTitle } from '../content/characters.js';
+import { STAGES } from '../stages/index.js';
 import { createDialogue } from '../ui/dialogue.js';
+import { openMemoLog } from '../ui/memo-log.js';
 import { playInterlude } from '../ui/interlude.js';
 import { INTERLUDES, afterStage } from '../content/interludes.js';
 import { confirmModal } from '../ui/modal.js';
@@ -46,17 +54,16 @@ import { printCrawler } from '../ui/console-log.js';
 const TOTAL_PIECES = TOTAL_STAGES - 1;
 /** 지금까지 모은 조각 수. 현재 단계 앞의 단계를 모두 풀었으므로 stage - 1 */
 const piecesOf = (stageNo) => Math.min(Math.max(stageNo - 1, 0), TOTAL_PIECES);
-/** 조각 칸 n 개 중 got 개 채운 표시 요소들 */
+/** 통과 연출의 조각 칸 n 개 중 got 개 채운 표시 요소들 */
 const pipsHtml = (got, extraClass = '') =>
   Array.from({ length: TOTAL_PIECES }, (_, i) => `<i class="${i < got ? 'on' : ''} ${extraClass}"></i>`).join('');
+/** 옆줄의 조각 표시 (2016년 블로그 위젯처럼 글자 네모) */
+const keysText = (got) => '■'.repeat(got) + '□'.repeat(TOTAL_PIECES - got);
 
-/** 기획서의 구간 이름 (튜토리얼 1~3 · 본게임 4~6 · 보스 7 · 최종 8) */
-function sectionOf(id) {
-  if (id <= 3) return '튜토리얼';
-  if (id <= 6) return '본게임';
-  if (id === 7) return '보스';
-  return '최종';
-}
+/** 화면에 남기는 크롤러 댓글 수 (오래된 것부터 지운다. 전부는 기록 창에 남는다) */
+const MAX_REPLIES = 3;
+/** 옆줄 "최근 메모" 줄 수 */
+const RECENT_MEMOS = 2;
 
 /** 대사 한 줄 → { speaker, text }. 문자열이면 기본 화자(주인공 독백) */
 const toLine = (line) => (typeof line === 'string' ? { speaker: DEFAULT_SPEAKER, text: line } : { speaker: DEFAULT_SPEAKER, ...line });
@@ -89,61 +96,78 @@ export function renderStage(root, { go }) {
   const pieces = piecesOf(p.stage);
   // 개발자·크롤러의 진짜 이름은 4단계 반전 장면을 본 뒤에 보여 준다
   const nameOf = (key) => speakerName(key, isRevealed(p));
+  // 프롤로그 블로그의 방문자 수에 나(1명)를 더한다: TODAY 2
+  const visitors = { today: ARCHIVE.sidebar.visitors.today + 1, total: ARCHIVE.sidebar.visitors.total + 1 };
 
   root.innerHTML = `
-    <section class="game">
-      <header class="hud">
-        <div class="hud-stage">
-          <span class="hud-kicker" data-kicker></span>
-          <h1 class="hud-title" data-title></h1>
-        </div>
-        <span class="pieces"><span data-progress-label></span>
-          <span class="pips" aria-hidden="true">${pipsHtml(pieces)}</span>
-          <strong>${pieces}/${TOTAL_PIECES}</strong></span>
-        <span class="clock" title="실제 경과 시간 + 힌트 감점"><span aria-hidden="true">⏱</span> <span class="timer" data-timer></span></span>
+    <section class="game blog">
+      <header class="blog-head">
+        <strong class="blog-name" data-site></strong>
+        <nav class="blog-menu" aria-hidden="true" data-blog-menu></nav>
         <div class="hud-menu">
           <button type="button" class="hud-menu-btn" data-menu aria-expanded="false" aria-haspopup="true">☰</button>
           <div class="hud-menu-list" data-menu-list hidden>
-            <button type="button" data-reset></button>
+            <button type="button" data-log-open></button>
+            <button type="button" class="is-danger" data-reset></button>
           </div>
         </div>
       </header>
 
-      <div class="site">
-        <div class="site-chrome">
-          <span class="site-nav" aria-hidden="true">◀ ▶ ⟳</span>
-          <div class="site-url">
-            <button type="button" class="site-info-btn" data-info-open aria-label="브라우저 메시지 보기">ⓘ</button>
-            <span data-url></span>
-          </div>
-        </div>
-        <div class="infobar" data-infobar role="status" hidden>
-          <span class="infobar-icon" aria-hidden="true">ⓘ</span>
-          <div class="infobar-body">
-            <span class="infobar-who" data-info-who></span>
-            <div class="infobar-text" data-info-text></div>
-          </div>
-          <div class="infobar-pager" data-info-pager hidden>
-            <button type="button" data-info-prev aria-label="이전 메시지">‹</button>
-            <span data-info-pos></span>
-            <button type="button" data-info-next aria-label="다음 메시지">›</button>
-          </div>
-          <button type="button" class="infobar-close" data-info-close aria-label="닫기">×</button>
-        </div>
-        <div class="puzzle" data-puzzle></div>
+      <div class="blog-strip">
+        <span>TODAY <b class="visit-me">${visitors.today}</b></span>
+        <span class="timer" data-timer></span>
+        <span class="strip-keys" data-strip-keys></span>
       </div>
 
-      <footer class="game-bar">
-        <form class="terminal" data-form>
-          <label for="answer" data-prompt></label>
-          <input id="answer" name="answer" autocomplete="off" spellcheck="false" />
-          <button type="submit" class="run" data-submit></button>
-        </form>
-        <button type="button" class="ask" data-hint><span data-hint-label></span> <span class="ask-meta" data-hint-meta></span></button>
-      </footer>
+      <div class="blog-scroll">
+        <div class="blog-cols">
+          <main class="post">
+            <article class="post-body">
+              <p class="post-meta"><span data-post-tag></span> · <span data-post-date></span> · <span class="post-locked" data-post-locked></span></p>
+              <h1 class="post-title" data-title></h1>
+              <p class="post-count" data-post-count></p>
+              <div class="puzzle" data-puzzle></div>
+            </article>
 
+            <section class="reply">
+              <p class="reply-title"><span data-reply-label></span> <span class="reply-count" data-reply-count>0</span></p>
+              <ul class="reply-list" data-replies></ul>
+              <form class="reply-form" data-form>
+                <label for="answer" class="sr-only" data-answer-label></label>
+                <input id="answer" name="answer" autocomplete="off" spellcheck="false" />
+                <button type="submit" class="reply-send" data-submit></button>
+              </form>
+              <p class="reply-tools">
+                <button type="button" class="reply-link" data-hint><span data-hint-label></span> <span class="reply-meta" data-hint-meta></span></button>
+                <button type="button" class="reply-link" data-log-open></button>
+              </p>
+            </section>
+          </main>
+
+          <aside class="side">
+            <div class="side-box">
+              <p class="side-title" data-side-visitor></p>
+              <p>TODAY <b class="visit-me">${visitors.today}</b> &nbsp;/&nbsp; TOTAL ${visitors.total.toLocaleString('en-US')}</p>
+              <p><span data-side-stay></span> <span class="timer" data-timer title="실제 경과 시간 + 도움말 감점"></span></p>
+            </div>
+            <div class="side-box">
+              <p class="side-title"><span data-side-keys-label></span> (${pieces}/${TOTAL_PIECES})</p>
+              <p class="side-keys" aria-hidden="true">${keysText(pieces)}</p>
+            </div>
+            <div class="side-box">
+              <p class="side-title"><span data-side-posts></span> (${TOTAL_STAGES})</p>
+              <ol class="side-posts" data-side-list></ol>
+            </div>
+            <div class="side-box">
+              <p class="side-title"><span data-side-memo></span> <button type="button" class="reply-link side-more" data-log-open></button></p>
+              <ul class="side-memos" data-side-memos></ul>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <p class="say" data-say role="status" hidden></p>
       <div class="alert-edge" data-edge aria-hidden="true"></div>
-      <div class="game-toast taunt" data-taunt role="alert" hidden></div>
       <div class="clear-fx" data-clear role="status" hidden>
         <p class="clear-title" data-clear-title></p>
         <div class="clear-progress">
@@ -155,95 +179,124 @@ export function renderStage(root, { go }) {
     </section>`;
 
   const $ = (sel) => root.querySelector(sel);
+  const $$ = (sel) => root.querySelectorAll(sel);
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
   const screen = $('.game');
 
   // ── 고정 문구 ──
-  $('[data-kicker]').textContent = `${sectionOf(stage.id)} · STAGE ${stage.id} / ${TOTAL_STAGES}`;
+  $('[data-site]').textContent = SITE_NAME;
+  $('[data-blog-menu]').replaceChildren(...Object.values(ARCHIVE.menu).map((m) => make('span', { textContent: m })));
+  $('[data-post-tag]').textContent = BLOG_UI.postTag;
+  $('[data-post-date]').textContent = BLOG_UI.postDate;
+  $('[data-post-locked]').textContent = BLOG_UI.locked;
   $('[data-title]').textContent = stage.title;
-  $('[data-progress-label]').textContent = PROGRESS_LABEL;
-  $('[data-prompt]').textContent = PROMPT;
-  $('[data-url]').textContent = stageUrl(stage.id);
+  $('[data-post-count]').textContent = BLOG_UI.postCount(stage.id, TOTAL_STAGES);
+  $('[data-reply-label]').textContent = BLOG_UI.replies;
+  $('[data-answer-label]').textContent = GAME_UI.answerLabel;
   $('[data-menu]').setAttribute('aria-label', GAME_UI.menu);
   $('[data-reset]').textContent = GAME_UI.reset;
   $('[data-submit]').textContent = GAME_UI.submit;
   $('[data-hint-label]').textContent = GAME_UI.askBrowser;
   $('#answer').placeholder = GAME_UI.placeholder;
+  $$('[data-log-open]').forEach((b) => (b.textContent = BLOG_UI.logOpen));
+  $('[data-side-visitor]').textContent = BLOG_UI.visitor;
+  $('[data-side-stay]').textContent = BLOG_UI.stay;
+  $('[data-side-keys-label]').textContent = PROGRESS_LABEL;
+  $('[data-side-posts]').textContent = BLOG_UI.posts;
+  $('[data-side-memo]').textContent = BLOG_UI.memo;
+  $('[data-strip-keys]').textContent = `${keysText(pieces)} ${pieces}/${TOTAL_PIECES}`;
+  $('[data-strip-keys]').setAttribute('aria-label', `${PROGRESS_LABEL} ${pieces}/${TOTAL_PIECES}`);
 
-  // ── 정보 표시줄: 주인공 독백(시작 대사·힌트)이 짧게 뜨는 곳. 메시지가 여러 개면 ‹ › 로 넘겨 본다 ──
-  /** @type {{ speaker: string, label?: string, lines: string[] }[]} */
-  const infoItems = [];
-  let infoIndex = 0;
-  const infobar = $('[data-infobar]');
+  // 옆줄 비공개 글 목록: 푼 글은 제목, 지금 글은 굵게, 나머지는 잠김. 누를 수 있는 링크로 만들지 않는다 (가짜 단서가 되지 않게)
+  $('[data-side-list]').replaceChildren(
+    ...STAGES.map((s) => {
+      if (s.id < stage.id) return make('li', { className: 'is-done', textContent: s.title });
+      if (s.id === stage.id) return make('li', { className: 'is-now', textContent: s.title });
+      return make('li', { className: 'is-locked', textContent: `🔒 ${BLOG_UI.lockedPost}` });
+    }),
+  );
 
-  function renderInfo() {
-    const item = infoItems[infoIndex];
-    if (!item) return;
-    infobar.dataset.speaker = item.speaker;
-    $('[data-info-who]').textContent = item.label ?? nameOf(item.speaker);
-    $('[data-info-text]').replaceChildren(...item.lines.map((text) => make('p', { textContent: text })));
-    const many = infoItems.length > 1;
-    $('[data-info-pager]').hidden = !many;
-    $('[data-info-pos]').textContent = `${infoIndex + 1}/${infoItems.length}`;
-    $('[data-info-prev]').disabled = infoIndex === 0;
-    $('[data-info-next]').disabled = infoIndex === infoItems.length - 1;
-  }
-  function openInfo() {
-    infobar.hidden = false;
-    $('[data-info-open]').classList.remove('has-new');
-    renderInfo();
-  }
-  /** 새 메시지를 붙이고 그 메시지를 보여 준다 */
-  function pushInfo(item) {
-    infoItems.push(item);
-    infoIndex = infoItems.length - 1;
-    openInfo();
-    // 다시 내려오는 효과
-    infobar.classList.remove('is-new');
-    void infobar.offsetWidth;
-    infobar.classList.add('is-new');
-  }
-  $('[data-info-prev]').addEventListener('click', () => {
-    infoIndex = Math.max(0, infoIndex - 1);
-    renderInfo();
-  });
-  $('[data-info-next]').addEventListener('click', () => {
-    infoIndex = Math.min(infoItems.length - 1, infoIndex + 1);
-    renderInfo();
-  });
-  $('[data-info-close]').addEventListener('click', () => (infobar.hidden = true));
-  $('[data-info-open]').addEventListener('click', () => (infobar.hidden ? openInfo() : (infobar.hidden = true)));
+  // ── 메모(기록): 이 단계에서 나온 혼잣말·도움말·크롤러 댓글. 옆줄 "최근 메모"와 기록 창이 읽는다 ──
+  /** @type {import('../ui/memo-log.js').LogItem[]} */
+  const memos = [];
+  const labelOf = (speaker) => (speaker === DEFAULT_SPEAKER ? undefined : nameOf(speaker));
+  const hintMemo = (text, i, s = stage) => ({ kind: 'hint', label: GAME_UI.hintLabel(i + 1, s.hints.length), text });
+  const guideMemos = (s) => s.guide.map(toLine).map(({ speaker, text }) => ({ kind: 'say', label: labelOf(speaker), text }));
 
-  /** ctx.say: 퍼즐 중 대사 한 줄 → 정보 표시줄 */
+  const renderRecent = () => {
+    const recent = memos.filter((m) => m.kind !== 'crawler').slice(-RECENT_MEMOS);
+    $('[data-side-memos]').replaceChildren(...recent.map((m) => make('li', { textContent: m.text })));
+  };
+  const pushMemo = (memo) => {
+    memos.push(memo);
+    renderRecent();
+  };
+  memos.push(...guideMemos(stage));
+  openedHints(p).forEach((text, i) => memos.push(hintMemo(text, i)));
+  renderRecent();
+
+  /** 기록 창: 지난 단계는 시작 대사 + 연 도움말, 지금 단계는 이번에 나온 메모 전부 */
+  const openLog = () => {
+    setMenu(false);
+    const groups = STAGES.filter((s) => s.id <= stage.id).map((s) => {
+      if (s.id === stage.id) return { title: `${s.id}. ${s.title}`, note: BLOG_UI.logNow, current: true, items: memos };
+      const opened = s.hints.slice(0, p.hints[s.id] ?? 0).map((text, i) => hintMemo(text, i, s));
+      return { title: `${s.id}. ${s.title}`, note: BLOG_UI.logGot(s.id), items: [...guideMemos(s), ...opened] };
+    });
+    openMemoLog(screen, groups, { title: BLOG_UI.logTitle, sub: BLOG_UI.logSub, close: BLOG_UI.close, empty: BLOG_UI.logEmpty });
+  };
+  $$('[data-log-open]').forEach((b) => b.addEventListener('click', openLog));
+
+  // ── ctx.say: 혼잣말 한 줄 → 블로그 위에 겹쳐 뜨는 짧은 자막. 몇 초 뒤(또는 누르면) 사라지고 메모에 남는다 ──
+  const sayEl = $('[data-say]');
+  let sayTimer = 0;
   const say = (line) => {
     const { speaker, text } = toLine(line);
-    pushInfo({ speaker, lines: [text] });
+    const label = labelOf(speaker);
+    sayEl.dataset.speaker = speaker;
+    sayEl.replaceChildren(make('span', { className: 'say-who', textContent: `${label ?? BLOG_UI.me} ›` }), ' ', text);
+    sayEl.hidden = false;
+    sayEl.classList.remove('is-new');
+    void sayEl.offsetWidth;
+    sayEl.classList.add('is-new');
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => (sayEl.hidden = true), Math.max(4000, text.length * 110));
+    pushMemo({ kind: 'say', label, text });
   };
+  sayEl.addEventListener('click', () => (sayEl.hidden = true));
 
-  // ── 크롤러 경고: 입력창 위에서 떠올랐다 사라지는 알림 + 화면 가장자리 붉게 ──
+  // ── 크롤러 경고: 댓글란에 크롤러 댓글이 달린다 + 화면 가장자리 붉게 ──
   // 4단계 반전 전에는 "알 수 없는 프로세스", 반전 뒤에는 "크롤러"
-  let toastTimer = 0;
+  let replyCount = 0;
   const taunt = (text, count) => {
-    const el = $('[data-taunt]');
-    el.dataset.speaker = 'crawler';
-    el.replaceChildren(make('span', { className: 'who', textContent: nameOf('crawler') }));
-    if (count) el.append(make('p', { className: 'alert-title', textContent: wrongAlertTitle(count) }));
-    el.append(make('p', { textContent: text }));
-    el.hidden = false;
-    el.classList.remove('is-new');
-    void el.offsetWidth;
-    el.classList.add('is-new');
+    const title = count ? wrongAlertTitle(count) : '';
+    const li = make('li', { className: 'reply-item' });
+    li.dataset.speaker = 'crawler';
+    li.append(
+      make('span', { className: 'reply-avatar' }),
+      make('div', { className: 'reply-main' }),
+    );
+    const main = li.lastElementChild;
+    const head = make('p', { className: 'reply-head' });
+    head.append(make('b', { textContent: nameOf('crawler') }), ' ', make('span', { className: 'reply-time', textContent: `· ${BLOG_UI.now}` }));
+    main.append(head);
+    if (title) main.append(make('p', { className: 'alert-title', textContent: title }));
+    main.append(make('p', { className: 'reply-text', textContent: text }));
+    const list = $('[data-replies]');
+    list.append(li);
+    while (list.children.length > MAX_REPLIES) list.firstElementChild.remove();
+    $('[data-reply-count]').textContent = String(++replyCount);
+    li.classList.add('is-new');
+    li.scrollIntoView({ block: 'nearest' });
     const edge = $('[data-edge]');
     edge.classList.remove('is-on');
     void edge.offsetWidth;
     edge.classList.add('is-on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (el.hidden = true), 4000);
+    pushMemo({ kind: 'crawler', label: nameOf('crawler'), text: title ? `${title}. ${text}` : text });
   };
 
-  // ── 힌트: 주인공이 스스로 떠올리는 생각으로 보여 준다 ──
+  // ── 도움말(힌트): 주인공이 스스로 떠올리는 생각으로, 대사창에 띄운다 ──
   const hintBtn = $('[data-hint]');
-  const hintItem = (text, i) => ({ speaker: 'narration', label: `힌트 ${i + 1}/${stage.hints.length}`, lines: [text] });
   const renderHintButton = () => {
     const used = p.hints[p.stage] ?? 0;
     const total = stage.hints.length;
@@ -251,23 +304,17 @@ export function renderStage(root, { go }) {
     $('[data-hint-meta]').textContent = GAME_UI.askMeta(used, total, HINT_PENALTY_MIN[used]);
   };
 
-  // ── 시작 대사: 처음이면 대사창(B), 이미 봤으면 정보 표시줄(A)에 바로 ──
+  // ── 시작 대사: 처음이면 대사창, 이미 봤으면 옆줄 "최근 메모"와 기록 창에만 ──
   const guideLines = stage.guide.map(toLine);
-  const guideItem = { speaker: guideLines[0]?.speaker ?? DEFAULT_SPEAKER, lines: guideLines.map((l) => l.text) };
-  const showGuideInfo = () => {
-    if (guideLines.length) infoItems.unshift(guideItem);
-    openedHints(p).forEach((text, i) => infoItems.push(hintItem(text, i)));
-    infoIndex = infoItems.length - 1;
-    if (infoItems.length) openInfo();
-  };
   const dialogue = createDialogue(screen, { nameOf });
   const focusAnswer = () => {
-    if (!form.hidden) form.answer.focus();
+    if (!form.hidden) form.answer.focus({ preventScroll: true });
   };
 
   // ── 타이머: 서버 시작 시각 기준 + 힌트 패널티 ──
   const tick = () => {
-    $('[data-timer]').textContent = formatDuration(Date.now() - Date.parse(p.startedAt) + penaltyMs(p));
+    const text = formatDuration(Date.now() - Date.parse(p.startedAt) + penaltyMs(p));
+    $$('[data-timer]').forEach((el) => (el.textContent = text));
   };
   tick();
   const interval = setInterval(tick, 1000);
@@ -317,7 +364,7 @@ export function renderStage(root, { go }) {
       form.classList.add('granted');
       form.answer.disabled = true;
       hintBtn.disabled = true;
-      $('[data-taunt]').hidden = true;
+      sayEl.hidden = true;
 
       const fx = $('[data-clear]');
       $('[data-clear-title]').textContent = final ? STAGE_CLEAR.finalTitle : STAGE_CLEAR.title;
@@ -493,9 +540,12 @@ export function renderStage(root, { go }) {
     });
     if (!ok) return;
     const text = useHint(p);
-    if (text) pushInfo(hintItem(text, next));
     renderHintButton();
     tick();
+    if (!text) return;
+    pushMemo(hintMemo(text, next));
+    await dialogue.play([{ speaker: DEFAULT_SPEAKER, text }]);
+    focusAnswer();
   });
 
   // ── ☰ 메뉴 ──
@@ -530,13 +580,11 @@ export function renderStage(root, { go }) {
   sceneChain.then(() => {
     if (destroyed || solved) return;
     if (!guideLines.length || wasGuideSeen(p)) {
-      showGuideInfo();
       focusAnswer();
     } else {
       dialogue.play(guideLines).then(() => {
         if (solved) return;
         markGuideSeen(p);
-        showGuideInfo();
         focusAnswer();
       });
     }
@@ -546,7 +594,7 @@ export function renderStage(root, { go }) {
     destroyed = true;
     activeScene?.destroy();
     clearInterval(interval);
-    clearTimeout(toastTimer);
+    clearTimeout(sayTimer);
     clearTimers.forEach(clearTimeout);
     removeClearKeys?.();
     document.removeEventListener('click', onDocClick);
