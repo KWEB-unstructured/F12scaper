@@ -10,7 +10,7 @@ import { CONSOLE_STYLES } from '../content/console-messages.js';
 const ORIGINAL_TITLE = document.title;
 
 // 탭 제목에 들어갈 열쇠 (퍼즐 안에 숨긴 원문이라 커밋 예외. CLAUDE.md 규칙 7)
-const REVERSED_KEY = 'latrop';
+const REVERSED_KEY = 'rorrim';
 const PUZZLE_TITLE = `무료 과제 자료실 · ${REVERSED_KEY}`;
 
 // 콘솔 로그 화자는 크롤러 (2026-11-24 결정 2-2). 색은 프롤로그·크롤러 흔적(content/crawler.js)과 같은 회색
@@ -21,19 +21,19 @@ const LOG_CRAWLER = CONSOLE_STYLES.crawler;
 export default {
   id: 3,
   title: '남겨진 함수',
-  tool: 'Console',
+  tool: 'Console(콘솔)',
   toolUsage: '페이지의 변수와 함수를 직접 호출해 보며 동작을 확인하고 에러 로그를 읽는다.',
   // 주인공 독백 (2026-11-24 결정 2-1). TODO(형씨): 정씨가 존댓말 → 반말 독백으로만 바꿨다. 다듬기
   guide: [
-    '문이 잠겨 있어. 이번엔 Console 탭을 열어 보자.',
+    '문이 잠겨 있어. 이번엔 Console(콘솔) 탭을 열어 보자.',
     '누군가 쓰던 함수가 아직 남아 있는 것 같아.',
   ],
-  answerHash: '1ade1fd4843f0c181624362b7aa686aeb5d7e86b492b89613d6888843f551220',
+  answerHash: '38470831ef0a340415dbf750af2ffb9c8c1f5353fa8064702b9359b1a7a0e816', // 원문은 REVERSED_KEY 를 뒤집은 값
   input: false,
   hints: [
     '이 페이지의 "이름"은 어디에 적혀 있지? 브라우저 맨 위를 보자.',
-    'Console 로그대로라면 열쇠는 탭 제목에 있어. 그런데 거울에 비친 것처럼 뒤집혀 있네.',
-    '탭 제목 끝의 latrop 을 오른쪽 글자부터 거꾸로 읽어 보자. 그 단어로 Console 에 unlock("단어") 를 입력하고 Enter.',
+    'Console(콘솔) 로그대로라면 열쇠는 탭 제목에 있어. 그런데 거울에 비친 것처럼 뒤집혀 있네.',
+    '탭 제목 끝의 rorrim 을 오른쪽 글자부터 거꾸로 읽어 보자. 그 단어로 Console(콘솔) 에 unlock("단어") 를 입력하고 Enter.',
   ],
   mount(el, ctx) {
     document.title = PUZZLE_TITLE;

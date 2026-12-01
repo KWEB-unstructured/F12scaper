@@ -7,7 +7,7 @@
 npm install
 npm run dev        # http://localhost:5173 (API 포함)
 ```
-Supabase 없이도 돌아간다 (API가 mock 응답). 임시 정답은 `test1` ~ `test8`.
+Supabase 없이도 돌아간다 (API가 mock 응답). 8단계 mock 최종 키는 `test8` (실제 서버는 환경변수 `FINAL_ANSWER`).
 실제 DB에 붙이려면 `.env.example` 을 `.env.local` 로 복사해 값을 채운다.
 
 ## 구조

@@ -6,7 +6,7 @@
 
 // 화면에 보여 줄 조각 (퍼즐 안에 숨긴 원문이라 커밋 예외. CLAUDE.md 규칙 7)
 // 글자 코드 XOR maskAt(i) 로 인코딩해 둔다. 바꿀 때: npm run encode -- "조각"
-const CODES = [121, 113, 104, 86, 29];
+const CODES = [127, 123, 116, 86];
 const maskAt = (i) => (i * 7 + 13) & 63;
 const revealFragment = () => String.fromCharCode(...CODES.map((c, i) => c ^ maskAt(i)));
 
@@ -19,17 +19,17 @@ function readRole() {
 export default {
   id: 4,
   title: '권한이 없습니다',
-  tool: 'Application — 쿠키',
+  tool: 'Application(애플리케이션) — 쿠키',
   toolUsage: '로그인·세션 문제를 디버깅할 때 쿠키와 저장소 값을 확인하고 지운다.',
   // 주인공 독백 (2026-11-24 결정 2-1). TODO(형씨): 정씨가 독백 말투로만 바꿨다. 다듬기
   guide: [
     '여기서부터는 어느 탭을 열어야 할지 스스로 찾아야 할 것 같아.',
     'THE ARCHIVE 가 나를 알아보고 문전박대하네. 그런데 사이트는 내가 누군지 어떻게 기억하고 있는 걸까?',
   ],
-  answerHash: '9e5da9f5a25c648ab528f6bdc871ff39fae642b24d1a39f0366021e93692f9aa', // 임시 정답 test4
+  answerHash: '314ccf65bc8d331eec3131759c7d699d1960f53f8bae01db7fc8351ae387407e', // 원문은 CODES (npm run encode)
   hints: [
     '사이트가 나를 기억하는 방법이라면… 쿠키? 쿠키는 어디에 저장되지?',
-    'F12 의 Application 탭 왼쪽 Storage 에서 Cookies 를 열고, 이 사이트 주소를 눌러 보자.',
+    'F12 의 Application(애플리케이션) 탭 왼쪽 Storage(저장용량) 에서 Cookies(쿠키) 를 열고, 이 사이트 주소를 눌러 보자.',
     'role 이라는 쿠키의 Value 를 student 에서 admin 으로 고치고(더블클릭), 페이지를 새로고침(F5). 나타난 글자를 입력창에 넣자.',
   ],
   taunts: [
@@ -53,7 +53,14 @@ export default {
         ctx.taunt('이용자 등급 변조가 감지되었습니다. 이 사실은 기록됩니다.');
       });
     } else {
-      el.innerHTML = `<p class="puzzle-text">권한이 없습니다.</p>`;
+      // 쿠키 이름(role)과 값(student → admin)을 그대로 보여 줘서, 힌트 없이도 쿠키를 고칠 근거가 생기게 한다
+      el.innerHTML = `
+        <p class="puzzle-text">권한이 없습니다.</p>
+        <p class="puzzle-text">현재 등급(role): <code data-role></code></p>
+        <p class="puzzle-text">이 자료는 관리자(admin)만 열람할 수 있습니다.</p>
+      `;
+      // 플레이어가 쿠키를 다른 값으로 바꿨으면 그 값을 보여 준다. 쿠키는 플레이어가 쓴 값이라 textContent 로 (CLAUDE.md 규칙 9)
+      el.querySelector('[data-role]').textContent = readRole() || 'student';
     }
 
     // 단계를 떠나면 퍼즐용 쿠키를 치운다. (새로고침으로는 이 정리 함수가 불리지 않는다)

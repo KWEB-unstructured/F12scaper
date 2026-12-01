@@ -122,7 +122,7 @@ function clearStage(fragment) {
 
 /**
  * 정답 제출. 정답이면 'stage-clear' (+ 'recovery', 마지막이면 'finish'), 오답이면 'wrong' + 'taunt' 이벤트.
- * 8단계(verify:'server')는 /api/verify 로 검증한다.
+ * verify:'server'(예전 8단계)는 /api/verify 로 검증한다. 새 8단계(verify:'terminate')는 콘솔 종료 요청이라 여기로 오지 않는다.
  * @param {string} input
  * @returns {Promise<{ok: boolean, error?: string}>}
  */
@@ -130,6 +130,10 @@ export async function submitAnswer(input) {
   const p = loadProgress();
   const stage = p && currentStage(p);
   if (!stage || !String(input).trim()) return { ok: false, error: 'empty' };
+
+  // 8단계(verify: 'terminate')는 입력창이 없다. 플레이어가 콘솔에서 보낸 종료 요청을 화면이 감싸서
+  // 결과를 처리한다(screens/terminate-fetch.js). 여기로 들어오면 화면 쪽 연결이 잘못된 것이다
+  if (stage.verify === 'terminate') return { ok: false, error: 'terminate-via-console' };
 
   let ok;
   if (stage.verify === 'server') {
