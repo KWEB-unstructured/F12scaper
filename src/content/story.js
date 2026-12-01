@@ -45,19 +45,52 @@ export const STAGE_CLEAR = {
 
 /** 단계 화면 버튼·확인 창 문구 */
 export const GAME_UI = {
-  askBrowser: '힌트 보기',
-  askMeta: (used, total, nextMin) => (used >= total ? `${used}/${total}` : `${used}/${total} · +${nextMin}분`),
-  hintTitle: (n) => `힌트 ${n}을 열까요?`,
-  hintBody: (min) => `힌트를 열면 기록에 ${min}분이 더해집니다.`,
-  hintOk: '힌트 열기',
+  askBrowser: '도움말 보기',
+  askMeta: (used, total, nextMin) => (used >= total ? `(${used}/${total})` : `(${used}/${total} · +${nextMin}분)`),
+  hintTitle: (n) => `도움말 ${n}을 열까요?`,
+  hintBody: (min) => `도움말을 열면 기록에 ${min}분이 더해집니다.`,
+  hintOk: '도움말 열기',
+  hintLabel: (n, total) => `도움말 ${n}/${total}`,
   menu: '메뉴',
   reset: '처음부터 다시',
   resetTitle: '처음부터 다시 시작할까요?',
   resetBody: '진행 상황과 기록이 모두 지워집니다.',
   resetOk: '지우고 다시 시작',
   cancel: '취소',
-  submit: '실행',
-  placeholder: '찾은 정답을 입력하고 Enter',
+  submit: '등록',
+  /** 정답 입력칸 (블로그 댓글란 모양). 화면에는 안 보이고 스크린 리더가 읽는다 */
+  answerLabel: '찾은 조각 입력',
+  placeholder: '찾은 조각을 입력하고 Enter',
+};
+
+/**
+ * 단계 화면 = 프롤로그의 그 블로그 안 (2026-12-01 시안 D). 단계 하나가 비공개 글 한 편이다.
+ * 메뉴 이름·방문자 수는 프롤로그 블로그(content/prologue.js ARCHIVE)와 맞춘다.
+ */
+export const BLOG_UI = {
+  postTag: '잡담',
+  postDate: '2016-11-24',
+  locked: '[비공개]',
+  postCount: (n, total) => `비공개 글 ${n} / ${total}`,
+  replies: '댓글',
+  /** 옆줄 */
+  visitor: 'VISITOR',
+  stay: '머문 시간',
+  posts: '비공개 글',
+  lockedPost: '비공개 글입니다',
+  memo: '최근 메모',
+  logOpen: '기록',
+  /** 자막 앞 화자 표시 (주인공 독백) */
+  me: '나',
+  /** 크롤러 댓글의 시각 */
+  now: '방금',
+  /** 기록 창 */
+  logTitle: '기록',
+  logSub: '지금까지의 메모 · 도움말 · 댓글',
+  logNow: '지금',
+  logGot: (n) => `✓ 조각 ${n}`,
+  logEmpty: '아직 남긴 메모가 없습니다.',
+  close: '닫기',
 };
 
 /** 클리어 화면 제목. TODO(형씨): 결말 미정 — 결말이 정해지면 바꾼다 */

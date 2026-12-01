@@ -507,21 +507,43 @@ input:focus {
 }
 
 /* ───────── 8. 단계 화면 (퍼즐 내용은 stages.css) ─────────
-   화면 전체를 쓰는 게임 화면: 상단 HUD → 가운데 사이트 창(주소창·정보 표시줄·퍼즐) → 아래 입력 줄 */
+   프롤로그의 그 블로그(THE ARCHIVE) 안에 갇힌 화면 (2026-12-01 시안 D).
+   머리 막대 → 본문(글 + 퍼즐 + 댓글란 = 정답 입력) | 옆줄(방문자·시간·조각·글 목록·최근 메모).
+   색은 프롤로그 블로그(prologue.css 의 .pl-site)와 같은 2016년식 평면 색. */
 .game {
   position: fixed;
   inset: 0;
   z-index: 1;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 50% 30%, #121a24 0%, #06080b 70%);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color-scheme: light;
+  font-family: 'Nanum Gothic', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
 }
 
-/* 화면이 바뀔 때(프롤로그 → 1단계, 단계 통과 뒤) 어둠에서 서서히 밝아진다 */
+/* 블로그 부분만 밝은 색 토큰으로 다시 정한다. 퍼즐(.puzzle)은 이 토큰을 그대로 받아 밝게 그려진다.
+   대사창·자막·통과 연출은 어두운 원래 토큰을 쓴다 (이 목록에 넣지 않는다) */
+.blog-head,
+.blog-strip,
+.blog-scroll,
+.game .modal {
+  --bg: #fff;
+  --panel: #fff;
+  --panel-2: #fff;
+  --border: #ddd;
+  --fg: #333;
+  --muted: #777;
+  --accent: #337ab7; /* 2016년 블로그 링크 파랑 */
+  --accent-fg: #fff;
+  --ok: #3c763d;
+  --ok-line: #3c763d;
+  --warn: #8a6d3b;
+  --danger: #a94442;
+  --radius: 0;
+  color: var(--fg);
+}
+
+/* 화면이 바뀔 때(프롤로그 → 1단계, 단계 통과 뒤) 서서히 나타난다 */
 .game {
   animation: game-in 0.6s ease-out both;
 }
@@ -531,273 +553,243 @@ input:focus {
   }
 }
 
-/* ── 상단 HUD ── */
-.hud {
+/* ── 머리 막대 ── */
+.blog-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-5);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: rgb(16 21 28 / 0.9);
+  gap: 28px;
+  min-height: 50px;
+  padding: 0 var(--space-3) 0 var(--space-5);
+  background: #222;
+  color: #9d9d9d;
+}
+.blog-name {
+  font-size: 18px;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+.blog-menu {
+  display: flex;
+  gap: 20px;
   font-size: var(--fs-sm);
-  color: var(--muted);
 }
-.hud-stage {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin-right: auto;
-  min-width: 0;
-}
-.hud-kicker {
-  white-space: nowrap;
-}
-.hud-title {
-  font-size: 1.15rem;
-  color: var(--accent);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 인증 키 조각: 7칸 중 모은 만큼 채운다 */
-.pieces {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.pieces strong {
-  color: var(--ok);
-  font-variant-numeric: tabular-nums;
-}
-.pips {
-  display: flex;
-  gap: 3px;
-}
-.pips i {
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--ok-line);
-  border-radius: 2px;
-  transform: rotate(45deg) scale(0.8); /* 작은 열쇠 조각처럼 마름모 */
-}
-.pips i.on {
-  background: var(--ok);
-  border-color: var(--ok);
-  box-shadow: 0 0 6px rgb(95 211 141 / 0.6);
-}
-.clock .timer {
-  color: var(--fg);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.blog-menu span:first-child {
+  color: #fff;
 }
 .hud-menu {
   position: relative;
+  margin-left: auto;
 }
 .hud-menu-btn {
-  padding: 2px var(--space-3);
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border-color: #333;
+  background: #222;
+  color: #9d9d9d;
   font-size: 1rem;
+}
+.hud-menu-btn:hover:not(:disabled) {
+  border-color: #555;
+  color: #fff;
 }
 .hud-menu-list {
   position: absolute;
   right: 0;
   top: calc(100% + var(--space-1));
-  z-index: 5;
+  z-index: 8;
   min-width: 160px;
-  padding: var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  padding: var(--space-1) 0;
+  border: 1px solid #ccc;
+  background: #fff;
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.18);
 }
 .hud-menu-list button {
   width: 100%;
+  padding: var(--space-2) var(--space-4);
   border: 0;
   background: none;
   text-align: left;
-  color: var(--danger);
+  color: #333;
 }
 .hud-menu-list button:hover {
-  background: rgb(255 107 107 / 0.08);
+  background: #f5f5f5;
+}
+.hud-menu-list button.is-danger {
+  color: var(--danger);
 }
 
-/* ── 가운데: 갇힌 사이트 창 ── */
-.site {
+/* 좁은 화면에서만 보이는 상태 띠 (옆줄을 접은 것) */
+.blog-strip {
+  display: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  background: #eee;
+  font-size: 12px;
+  color: #777;
+}
+.blog-strip .timer {
+  font-family: var(--font-mono);
+  color: #333;
+}
+.strip-keys {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+.visit-me {
+  color: #c9302c;
+}
+
+/* ── 본문 + 옆줄 (여기만 스크롤) ── */
+.blog-scroll {
+  flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 0.5);
-  overflow: hidden;
+  overflow: auto;
 }
-.site-chrome {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  background: var(--panel-2);
+/* 글이 짧아도 옆줄 회색이 화면 아래까지 이어지게 */
+.blog-cols {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
 }
-.site-nav {
-  color: #3d4a5a;
-  letter-spacing: 4px;
-  white-space: nowrap;
-}
-.site-url {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.post {
   min-width: 0;
-  padding: 2px var(--space-2);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: var(--fs-sm);
+  /* 아래 자막이 댓글란을 가리지 않게 여유 */
+  padding: 28px 40px 96px 48px;
 }
-.site-url span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.post-meta {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #777;
 }
-.site-info-btn {
-  padding: 0 var(--space-1);
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: 1rem;
+.post-locked {
+  color: #c9302c;
+}
+.post-title {
+  margin-bottom: 4px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #333;
+}
+.post-count {
+  margin-bottom: 22px;
+  font-size: 13px;
+  color: #999;
+}
+/* 퍼즐 = 글 본문. 단계 파일이 .puzzle[data-puzzle] 안에 그린다. 퍼즐 글자는 화면 글꼴(고딕코딩)을 그대로 쓴다 */
+.puzzle {
+  max-width: 760px;
+  font-family: var(--font-mono);
 }
 
-/* 정보 표시줄: 주인공 독백(시작 대사·힌트)이 뜨는 곳 (실제 크롬의 "번역할까요?" 줄처럼 주소창 아래에 내려온다) */
-.infobar {
+/* ── 댓글란 = 정답 입력 ── */
+.reply {
+  max-width: 760px;
+  margin-top: 34px;
+  padding-top: var(--space-4);
+  border-top: 2px solid #eee;
+  font-size: var(--fs-sm);
+}
+.reply-title {
+  margin-bottom: var(--space-3);
+  font-weight: 700;
+}
+.reply-count {
+  color: var(--accent);
+}
+.reply-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reply-item {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--speaker, var(--accent)) 40%, transparent);
-  background: color-mix(in srgb, var(--speaker, var(--accent)) 9%, var(--panel));
+  gap: 10px;
+  padding: 10px 0 14px;
+  border-bottom: 1px dashed #ddd;
 }
-.infobar.is-new {
-  animation: infobar-in 0.35s ease-out;
+.reply-item.is-new {
+  animation: reply-in 0.35s ease-out;
 }
-@keyframes infobar-in {
+@keyframes reply-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    background: #f2dede;
   }
 }
-.infobar-icon {
-  color: var(--speaker, var(--accent));
-  font-size: 1.1rem;
-  line-height: 1.5;
-}
-.infobar-body {
-  flex: 1;
-  min-width: 0;
-}
-.infobar-who {
-  display: block;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--speaker, var(--accent));
-}
-/* 주인공 독백은 이름 없이 본문만 */
-.infobar-who:empty {
-  display: none;
-}
-.infobar-text p + p {
-  margin-top: var(--space-1);
-}
-.infobar-pager {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--fs-sm);
-  color: var(--muted);
-  white-space: nowrap;
-}
-.infobar-pager button,
-.infobar-close {
-  padding: 0 var(--space-2);
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 1.1rem;
-}
-.infobar-pager button:hover:not(:disabled),
-.infobar-close:hover {
-  color: var(--fg);
-}
-
-/* 퍼즐 = 사이트 페이지. 단계 파일이 .puzzle[data-puzzle] 안에 그린다 */
-.puzzle {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: clamp(var(--space-5), 4vw, var(--space-7));
-}
-
-/* ── 아래: 정답 입력 + 브라우저에게 묻기 ── */
-.game-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.terminal {
-  flex: 1 1 360px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
-  border: 1px solid var(--ok-line);
-  border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--ok);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
-}
-.terminal:focus-within {
-  border-color: var(--ok);
-  box-shadow: 0 0 0 3px rgb(95 211 141 / 0.2);
-}
-.terminal label {
-  white-space: nowrap;
-  font-weight: 700;
-}
-.terminal input,
-.terminal input:focus {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  background: transparent;
-  color: var(--fg);
-  font-size: 1.05rem;
-  caret-color: var(--ok);
-}
-.terminal input::placeholder {
-  color: var(--muted);
-}
-.terminal .run {
+.reply-avatar {
   flex: none;
-  background: var(--ok);
-  border-color: var(--ok);
-  color: #04210f;
+  width: 32px;
+  height: 32px;
+  background: #ddd;
+}
+.reply-main {
+  flex: 1;
+  min-width: 0;
+}
+.reply-head {
+  font-size: 13px;
+  color: #555;
+}
+.reply-time {
+  color: #aaa;
+}
+.reply-main .alert-title {
+  margin-top: 4px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.reply-text {
+  margin-top: 2px;
+  color: var(--danger);
+}
+.reply-form {
+  display: flex;
+  margin-top: 14px;
+}
+.reply-form input,
+.reply-form input:focus {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 var(--space-3);
+  border: 1px solid #ccc;
+  border-right: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #333;
+  font-size: var(--fs-base);
+}
+.reply-form input:focus {
+  border-color: #66afe9;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.075), 0 0 8px rgb(102 175 233 / 0.6);
+}
+.reply-send {
+  flex: none;
+  width: 80px;
+  height: 46px;
+  border: 1px solid #2e6da4;
+  border-radius: 0;
+  background: #337ab7;
+  color: #fff;
   font-weight: 700;
 }
-.terminal .run:hover {
-  background: #7ee2a6;
-  border-color: #7ee2a6;
+.reply-send:hover:not(:disabled) {
+  border-color: #204d74;
+  background: #286090;
 }
-/* 오답이면 빨간 테두리로 잠깐 흔들린다 */
-.terminal.wrong {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgb(255 107 107 / 0.2);
+/* 오답이면 입력칸이 빨간 테두리로 잠깐 흔들린다 */
+.reply-form.wrong {
   animation: shake 0.35s;
+}
+.reply-form.wrong input {
+  border-color: #a94442;
 }
 @keyframes shake {
   25% {
@@ -810,18 +802,215 @@ input:focus {
     transform: translateX(-3px);
   }
 }
-.ask {
-  flex: 0 0 auto;
-  border-color: rgb(245 165 36 / 0.5);
-  background: rgb(245 165 36 / 0.08);
-  color: var(--accent);
-  font-weight: 700;
+.reply-form.granted input {
+  border-color: #3c763d;
+  background: #dff0d8;
 }
-.ask-meta {
+.reply-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+  font-size: 13px;
+}
+/* 글자 링크처럼 생긴 버튼 (도움말 보기 · 기록) */
+button.reply-link {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #337ab7;
+}
+button.reply-link:hover:not(:disabled) {
+  color: #23527c;
+  text-decoration: underline;
+}
+button.reply-link:disabled {
+  color: #999;
+  opacity: 1;
+}
+.reply-meta {
+  color: #aaa;
+}
+
+/* ── 옆줄 ── */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px var(--space-5);
+  background: #eee;
+  font-size: 13px;
+  color: #777;
+}
+.side-title {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+  color: #555;
+}
+.side .timer {
+  font-family: var(--font-mono);
+  color: #333;
+}
+.side-keys {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 3px;
+  color: #337ab7;
+}
+.side-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding-left: 20px;
+}
+.side-posts .is-done {
+  color: #337ab7;
+}
+.side-posts .is-now {
+  font-weight: 700;
+  color: #333;
+}
+.side-posts .is-locked {
+  color: #aaa;
+}
+.side-more {
   margin-left: var(--space-1);
   font-weight: 400;
+  font-size: 12px;
+}
+.side-memos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #666;
+}
+
+/* ── 혼잣말 자막 (ctx.say) ── */
+.say {
+  position: absolute;
+  left: 48px;
+  bottom: 26px;
+  z-index: 4;
+  max-width: min(760px, calc(100% - 96px));
+  padding: 10px var(--space-4);
+  background: rgb(34 34 34 / 0.92);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.say.is-new {
+  animation: say-in 0.3s ease-out;
+}
+@keyframes say-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.say-who {
+  color: #9d9d9d;
+}
+.say[data-speaker='developer'] .say-who {
+  color: var(--unknown);
+}
+
+/* ── 기록 창 (ui/memo-log.js): 2016년식 팝업 ── */
+.memo-box {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, 100%);
+  max-height: calc(100vh - 2 * var(--space-6));
+  border: 1px solid #ccc;
+  background: #fff;
+  box-shadow: 0 5px 15px rgb(0 0 0 / 0.5);
+  font-family: 'Nanum Gothic', 'Malgun Gothic', sans-serif;
+}
+.memo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e5e5e5;
+}
+.memo-head h2 {
+  font-size: 17px;
+  color: #333;
+}
+.memo-sub {
+  font-size: 13px;
+  color: #999;
+}
+button.memo-x {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #999;
+  font-size: 22px;
+  line-height: 1;
+}
+.memo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 18px;
+  overflow: auto;
   font-size: var(--fs-sm);
-  color: var(--muted);
+  line-height: 1.6;
+}
+.memo-group-title {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #555;
+}
+.memo-got {
+  font-weight: 400;
+  color: #5cb85c;
+}
+.memo-now {
+  font-weight: 400;
+  color: #999;
+}
+.memo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 18px;
+  color: #666;
+}
+.memo-hint,
+.memo-crawler {
+  margin-left: -18px;
+  list-style: none;
+}
+.memo-hint {
+  padding: var(--space-2) 10px;
+  border-left: 3px solid #f0ad4e;
+  background: #fcf8e3;
+  color: #8a6d3b;
+}
+.memo-crawler {
+  color: #a94442;
+}
+.memo-empty {
+  color: #999;
+}
+.memo-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) 18px;
+  border-top: 1px solid #e5e5e5;
 }
 
 /* ── 화자 이름·색 (data-speaker = content/characters.js 의 SpeakerKey) ── */
@@ -945,25 +1134,6 @@ input:focus {
   font-weight: 700;
   color: var(--danger);
 }
-/* 단계 화면: 입력창 바로 위에서 떠올랐다 4초 뒤 사라진다.
-   플레이어 시선이 입력창에 있고, 위쪽 브라우저 안내를 가리지 않는다. 레이아웃도 밀지 않는다 */
-.game-toast {
-  position: absolute;
-  bottom: calc(var(--space-7) + var(--space-5));
-  left: 50%;
-  z-index: 6;
-  width: min(520px, calc(100% - 32px));
-  transform: translateX(-50%);
-}
-.game-toast.is-new {
-  animation: toast-in 0.3s ease-out;
-}
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, 12px);
-  }
-}
 /* 화면 가장자리가 잠깐 붉게 */
 .alert-edge {
   position: absolute;
@@ -997,10 +1167,6 @@ input:focus {
   100% {
     box-shadow: inset 0 0 90px 6px rgb(95 211 141 / 0.22);
   }
-}
-.terminal.granted {
-  border-color: var(--ok);
-  box-shadow: 0 0 0 3px rgb(95 211 141 / 0.3);
 }
 .clear-fx {
   position: absolute;
@@ -1069,7 +1235,23 @@ input:focus {
     transform: translateY(8px);
   }
 }
-/* 통과 연출의 조각 칸: 크게, 새로 얻은 칸은 튀어나오듯 켜진다 */
+/* 통과 연출의 조각 칸: 7칸 중 모은 만큼 채운다. 크게, 새로 얻은 칸은 튀어나오듯 켜진다 */
+.pips {
+  display: flex;
+  gap: 3px;
+}
+.pips i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ok-line);
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.8); /* 작은 열쇠 조각처럼 마름모 */
+}
+.pips i.on {
+  background: var(--ok);
+  border-color: var(--ok);
+  box-shadow: 0 0 6px rgb(95 211 141 / 0.6);
+}
 .clear-pips {
   gap: 8px;
 }
@@ -1182,61 +1364,52 @@ tr.mine {
   .screen-bar::before {
     display: none;
   }
-  .game {
-    gap: var(--space-1);
-    padding: var(--space-1);
+  /* 단계 화면: 옆줄은 머리 막대 아래 한 줄 띠로 접는다 (6단계 기기 모드 375px) */
+  .blog-head {
+    gap: var(--space-3);
+    padding: 0 var(--space-1) 0 var(--space-4);
   }
-  /* HUD: 첫 줄 단계 제목, 둘째 줄 진행률·기록·메뉴 */
-  .hud {
-    gap: var(--space-1) var(--space-3);
-  }
-  .hud-stage {
-    flex: 1 1 100%;
-    margin-right: 0;
-  }
-  /* "인증 키 조각" 글자는 숨기고 칸과 숫자만 */
-  .pieces > span:first-child {
+  .blog-menu {
     display: none;
   }
-  .hud-menu {
-    margin-left: auto;
+  .hud-menu-btn {
+    border: 0;
   }
-  .hud-kicker,
-  .site-nav {
+  .blog-strip {
+    display: flex;
+  }
+  .blog-cols {
+    display: block;
+  }
+  .side {
     display: none;
   }
-  .puzzle {
-    padding: var(--space-3);
+  .post {
+    padding: 18px 14px 96px;
   }
-  /* 긴 안내가 퍼즐 영역을 다 차지하지 않게 두 줄까지만 보이고 안에서 스크롤 */
-  .infobar {
-    padding: var(--space-2) var(--space-3);
+  .post-title {
+    font-size: 21px;
   }
-  .infobar-text {
-    max-height: 3.3em;
-    overflow: auto;
+  .post-count {
+    margin-bottom: 14px;
   }
-  .ask {
-    flex: 1 1 100%;
+  .reply-send {
+    width: 64px;
   }
-  .game-toast {
-    bottom: calc(var(--space-7) * 2 + var(--space-3));
-  }
-  /* 긴 프롬프트는 $ 만 남긴다 */
-  .terminal label {
-    font-size: 0;
-  }
-  .terminal label::after {
-    content: '$';
-    font-size: var(--fs-base);
+  .say {
+    left: 10px;
+    right: 10px;
+    bottom: 14px;
+    max-width: none;
+    font-size: 13px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dlg-next,
-  .terminal.wrong,
-  .infobar.is-new,
-  .game-toast.is-new,
+  .reply-form.wrong,
+  .reply-item.is-new,
+  .say.is-new,
   .alert-edge.is-on,
   .modal-box,
   .game,

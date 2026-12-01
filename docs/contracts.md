@@ -33,8 +33,8 @@ export default {
 |---|---|
 | `ctx.complete(fragment)` | 입력창 없이 통과시킬 때 (3단계의 `unlock`) |
 | `ctx.verify(input)` | `Promise<boolean>`. input 이 이 단계 answerHash 와 맞는지 |
-| `ctx.say(line)` | 대사 한 줄 추가. 문자열이면 주인공 독백, `{ speaker, text }` 면 그 화자 |
-| `ctx.taunt(text)` | 크롤러 경고 표시 |
+| `ctx.say(line)` | 대사 한 줄. 블로그 위에 짧은 자막으로 떴다 사라지고 기록(옆줄 "최근 메모"·기록 창)에 남는다. 문자열이면 주인공 독백, `{ speaker, text }` 면 그 화자 |
+| `ctx.taunt(text)` | 크롤러 경고. 댓글란에 크롤러 댓글로 달리고 화면 가장자리가 붉게 번쩍인다 |
 | `ctx.fragments` | 지금까지 얻은 조각 `{1: 'xxx', ...}` (읽기 전용) |
 | `ctx.playScene(id)` | `Promise<void>`. 이야기 장면(2-2절)을 화면 전체에 덮어 튼다. 이미 본 장면이면 바로 풀린다 (4단계 반전 `'reveal'`) |
 
@@ -47,6 +47,7 @@ export default {
   - 4단계 반전 장면을 보기 전에는 정체를 숨긴 이름을 보여 준다: 개발자 "???", 크롤러 "알 수 없는 프로세스"
 - 오답 경고는 화면이 `"비인가 접근 감지 (n회)"` 제목을 붙여 크롤러 이름으로 띄운다. `taunts` 에는 본문만 쓴다.
 - 진행 표시는 "인증 키 조각 n/7" (1~7단계에서 하나씩, 8단계는 조합).
+- 단계 화면은 프롤로그의 블로그 안이다 (2026-12-01 시안 D): 단계 하나 = 비공개 글 한 편, 정답 입력 = 댓글란, 상태 = 옆줄 위젯. 퍼즐은 `.post-body .puzzle` 안에 그려지고, 밝은 색 토큰(`--panel-2`, `--fg`, `--border` …)을 받는다. 퍼즐 색은 이 토큰으로만 쓰면 블로그에 맞게 칠해진다.
 
 ## 2. 진행 저장 (localStorage `f12escape:progress`)
 
