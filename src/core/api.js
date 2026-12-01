@@ -32,3 +32,12 @@ export function verifyFinal(payload) {
 export function getRanking() {
   return request('ranking');
 }
+
+/**
+ * 의견 보내기. website 는 봇 거르기용 숨은 입력칸 값 (사람은 비워 둔다)
+ * @param {{ message: string, rating?: number | null, page: 'start' | 'clear', sessionId?: string | null, website?: string }} payload
+ * @returns {Promise<{ ok: true }>}
+ */
+export function sendFeedback(payload) {
+  return request('feedback', { method: 'POST', body: JSON.stringify(payload) });
+}

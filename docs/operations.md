@@ -22,6 +22,7 @@
 |---|---|
 | 매주 | Vercel → Settings → **Cron Jobs** → `/api/ranking` 의 최근 실행이 성공인지. 실패가 이어지면 Supabase 가 7일 뒤 일시정지된다 |
 | 매주 | Supabase → **Advisors → Security Advisor** 에 새 경고가 없는지 ("RLS Enabled No Policy" 는 정상) |
+| 매주 | 플레이어 의견 읽기: Table Editor → feedback, 또는 [feedback.sql](../supabase/queries/feedback.sql) (클리어 의견은 그 판의 기록과 같이 보인다) |
 | 출시 후 2주 | [launch-stats.sql](../supabase/queries/launch-stats.sql) 로 플레이 수 집계 (목표 100판) |
 
 ## 3. 값 바꾸기

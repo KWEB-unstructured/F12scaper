@@ -97,21 +97,28 @@ export const BLOG_UI = {
 export const CLEAR_TITLE = '탈출 성공';
 
 /**
- * 후원 (GitHub Sponsors, 김씨 개인 계정). 시작 화면·클리어 화면의 버튼과 클리어 화면의 "제작진의 말".
+ * 후원 (카카오페이 송금코드). 시작 화면의 후원 막대와 클리어 화면 "제작진의 말".
  * 이야기 속 인물이 아니라 제작진이 직접 하는 말이다. 후속작은 약속이 아니라 후원 목표로 말한다.
- * 클래스 이름에 sponsor 를 쓰지 않는다 (광고 차단 목록이 자주 숨긴다. CLAUDE.md 규칙 8).
- * TODO(형씨): 문구 다듬기
+ * url 이 비어 있으면 그 버튼은 "준비 중"으로 막힌다. qr 은 url 로 만든 그림 (public/support/)
+ * qr 그림은 url 로 만든다. url 을 바꾸면 그림도 다시 만든다 (QR 이 옛 링크를 가리키지 않게). TODO(형씨): 문구 다듬기
  */
 export const SUPPORT = {
-  url: 'https://github.com/sponsors/gaudium1257',
-  startLabel: '♥ 후속작 응원하기',
+  barLead: '학부생 셋이 만든 게임이에요.',
+  barText: '작은 후원이 Steam 후속작의 큰 힘이 됩니다!',
   clearTitle: '제작진의 말',
   clearBody: [
     '여기까지 와 주셔서 고마워요. 이 게임은 세 명이 4주 동안 만들었어요.',
     '다음에는 코드를 직접 뜯어고치고 F12 로 더 깊이 탐험하는 정식 후속작을 Steam 에 내고 싶어요.',
     '후원이 목표에 닿으면 후속작 개발을 시작할게요.',
   ],
-  clearLabel: '♥ GitHub Sponsors 로 후원하기',
+  methods: {
+    kakaopay: { label: '카카오페이로 응원', url: 'https://qr.kakaopay.com/FMJTEuYWP', qr: '/support/kakaopay.svg' },
+  },
+  dialogNote: '후원은 코드를 직접 뜯어고치고 F12 로 탐험하는 Steam 후속작을 만드는 데 쓸게요. 목표에 닿으면 개발을 시작해요.',
+  dialogHint: '휴대폰 카메라로 QR 을 찍으면 카카오페이 송금 화면이 열려요.',
+  dialogLink: '휴대폰으로 보고 있다면 여기를 누르세요',
+  notReady: '준비 중이에요',
+  closeLabel: '닫기',
 };
 
 /** 단계에 taunts 가 없을 때 쓰는 크롤러 기본 경고 */
@@ -129,3 +136,24 @@ export const TOO_MANY_ATTEMPTS = '비정상 시도가 너무 많아 입력이 �
  * 서버가 응답 message 에 이유를 적어 주니, 그쪽을 보게 유도한다. TODO(형씨): 문구 다듬기
  */
 export const TERMINATE_REJECTED = '요청이 거절됐어. 서버가 뭐라고 답했는지 응답을 열어 보자. (Network(네트워크) 탭이나 .then(r => r.json()))';
+
+/**
+ * 의견 보내기 (시작 화면 "의견 보내기" 창 · 클리어 화면 아래). 저장은 /api/feedback → Supabase feedback 표.
+ * TODO(형씨): 문구 다듬기
+ */
+export const FEEDBACK = {
+  openLabel: '의견 보내기',
+  title: '이 게임 어땠나요?',
+  intro: '막힌 곳, 재밌었던 곳, 고쳤으면 하는 곳 무엇이든 좋아요. 후속작 만들 때 꼭 읽을게요.',
+  ratingLabel: '별점 (선택)',
+  placeholder: '자유롭게 적어 주세요 (최대 1000자)',
+  privacy: '남긴 의견은 게임을 고치는 데만 써요. 이름·연락처 같은 개인정보는 적지 말아 주세요.',
+  submit: '보내기',
+  sending: '보내는 중…',
+  done: '고마워요! 잘 받았어요.',
+  empty: '내용을 적어 주세요.',
+  tooMany: '잠시 뒤에 다시 보내 주세요.',
+  failed: '보내지 못했어요. 잠시 뒤에 다시 시도해 주세요.',
+  close: '닫기',
+};
+

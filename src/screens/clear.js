@@ -9,7 +9,9 @@ import { speakerName } from '../content/characters.js';
 import { totalHintsUsed } from '../core/game.js';
 import { formatDuration } from '../core/format.js';
 import { STAGES } from '../stages/index.js';
-import { ETHICS_NOTICE, CLEAR_TITLE, SUPPORT } from '../content/story.js';
+import { ETHICS_NOTICE, CLEAR_TITLE, SUPPORT, FEEDBACK } from '../content/story.js';
+import { createFeedbackForm } from '../ui/feedback.js';
+import { createSupportBar } from '../ui/support-bar.js';
 
 export function renderClear(root, { go }) {
   const p = loadProgress();
@@ -43,8 +45,11 @@ export function renderClear(root, { go }) {
       <aside class="support-note" data-support>
         <h2 data-support-title></h2>
         <div data-support-body></div>
-        <a class="button-link primary" data-support-link target="_blank" rel="noopener noreferrer"></a>
       </aside>
+      <section class="opinion-box" data-opinion>
+        <h2 data-opinion-title></h2>
+        <p class="opinion-intro" data-opinion-intro></p>
+      </section>
       <p class="notice" data-notice></p>
       <button type="button" class="primary" data-ranking>랭킹 보기</button>
       <button type="button" data-reset>처음부터 다시</button>
@@ -70,11 +75,14 @@ export function renderClear(root, { go }) {
       return card;
     }),
   );
-  // 제작진의 말: 이야기가 끝난 뒤 제작진이 직접 하는 말. 후원 페이지는 새 탭으로
+  // 제작진의 말: 이야기가 끝난 뒤 제작진이 직접 하는 말 + 카카오페이 버튼
   $('[data-support-title]').textContent = SUPPORT.clearTitle;
   $('[data-support-body]').replaceChildren(...SUPPORT.clearBody.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
-  $('[data-support-link]').href = SUPPORT.url;
-  $('[data-support-link]').textContent = SUPPORT.clearLabel;
+  $('[data-support]').append(createSupportBar({ compact: true }));
+  // 의견 보내기: 이 판의 세션과 같이 저장해서 기록(단계 시간 등)과 함께 볼 수 있게 한다
+  $('[data-opinion-title]').textContent = FEEDBACK.title;
+  $('[data-opinion-intro]').textContent = FEEDBACK.intro;
+  $('[data-opinion]').append(createFeedbackForm({ page: 'clear', sessionId: p.sessionId }));
   $('[data-notice]').textContent = ETHICS_NOTICE;
   $('[data-ranking]').addEventListener('click', () => go('ranking'));
   $('[data-reset]').addEventListener('click', () => {

@@ -27,3 +27,16 @@ create index if not exists rankings_final_time_idx on public.rankings (final_tim
 
 alter table public.sessions enable row level security;
 alter table public.rankings enable row level security;
+
+-- 플레이어 의견 (migrations/003). /api/feedback 만 쓴다
+create table if not exists public.feedback (
+  id          bigint generated always as identity primary key,
+  created_at  timestamptz not null default now(),
+  session_id  uuid references public.sessions(id) on delete set null,
+  page        text not null check (page in ('start', 'clear')),
+  rating      smallint check (rating between 1 and 5),
+  message     text not null check (char_length(message) between 1 and 1000)
+);
+create index if not exists feedback_created_at_idx on public.feedback (created_at desc);
+create index if not exists feedback_session_idx on public.feedback (session_id);
+alter table public.feedback enable row level security;
