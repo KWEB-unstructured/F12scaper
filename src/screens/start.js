@@ -1,10 +1,10 @@
 // 담당: 정씨 · 시작 화면 (게임 제목, 시작 버튼, 윤리 안내, 크롬 권장)
 // 영화 타이틀처럼: 흐린 도서관 배경 위에 제목과 문구가 차례로 떠오른다. 이어지는 로그인·프롤로그와 같은 배경을 쓴다.
 // 문구는 src/content/story.js 의 START (형씨)
-import { ETHICS_NOTICE, START, FEEDBACK } from '../content/story.js';
+import { ETHICS_NOTICE, START, FEEDBACK, SUPPORT } from '../content/story.js';
 import { loadProgress } from '../core/state.js';
 import { openFeedbackDialog } from '../ui/feedback.js';
-import { createSupportBar, isSupportBarClosed } from '../ui/support-bar.js';
+import { createSupportButton } from '../ui/support.js';
 
 /** 로그인 화면과 같이 쓰는 배경 (흐린 도서관 + 가장자리 어둡게 + 주사선) */
 export const BACKDROP = `
@@ -30,11 +30,11 @@ export function renderStart(root, { go }) {
         <div class="ts-actions ts-in">
           <button type="button" class="primary ts-start" data-start></button>
           <button type="button" class="ts-ghost" data-ranking></button>
-          <button type="button" class="ts-ghost" data-feedback></button>
         </div>
       </div>
 
       <footer class="ts-foot">
+        <p class="ts-credit" data-credit></p>
         <p data-notice></p>
         <p data-browser></p>
       </footer>
@@ -51,8 +51,6 @@ export function renderStart(root, { go }) {
   $('[data-start]').textContent = START.startLabel;
   $('[data-ranking]').textContent = START.rankingLabel;
   $('[data-notice]').textContent = ETHICS_NOTICE;
-  // 후원 막대: 아래 영역 맨 위. × 로 닫으면 이번 탭에서는 다시 안 보인다
-  if (!isSupportBarClosed()) $('.ts-foot').prepend(createSupportBar({ closable: true }));
   $('[data-browser]').textContent = START.browserNote;
 
   // 문구가 위에서부터 차례로 떠오르도록 순서대로 지연을 준다
@@ -60,8 +58,22 @@ export function renderStart(root, { go }) {
 
   $('[data-start]').addEventListener('click', () => go('intro'));
   $('[data-ranking]').addEventListener('click', () => go('ranking'));
-  $('[data-feedback]').textContent = FEEDBACK.openLabel;
-  $('[data-feedback]').addEventListener('click', () =>
+
+  // 아래 한 줄: 제작진 이야기 (만든 사람 · 후속작 응원 · 의견 보내기). 게임 버튼과 섞이지 않게 아래 안내문 위에 작은 글자로 둔다
+  const feedbackBtn = make('button', { type: 'button', className: 'link ts-link', textContent: FEEDBACK.openLabel });
+  feedbackBtn.addEventListener('click', () =>
     openFeedbackDialog(document.body, { page: 'start', sessionId: loadProgress()?.sessionId ?? null }),
+  );
+  const dot = () => {
+    const el = make('span', { className: 'ts-credit-dot', textContent: '·' });
+    el.setAttribute('aria-hidden', 'true');
+    return el;
+  };
+  $('[data-credit]').append(
+    make('span', { textContent: SUPPORT.credit }),
+    dot(),
+    createSupportButton({ className: 'link ts-link is-warm' }),
+    dot(),
+    feedbackBtn,
   );
 }

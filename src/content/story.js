@@ -97,25 +97,26 @@ export const BLOG_UI = {
 export const CLEAR_TITLE = '탈출 성공';
 
 /**
- * 후원 (카카오페이 송금코드). 시작 화면의 후원 막대와 클리어 화면 "제작진의 말".
- * 이야기 속 인물이 아니라 제작진이 직접 하는 말이다. 후속작은 약속이 아니라 후원 목표로 말한다.
- * url 이 비어 있으면 그 버튼은 "준비 중"으로 막힌다. qr 은 url 로 만든 그림 (public/support/)
- * qr 그림은 url 로 만든다. url 을 바꾸면 그림도 다시 만든다 (QR 이 옛 링크를 가리키지 않게). TODO(형씨): 문구 다듬기
+ * 후속작 응원 (카카오페이 송금코드). 시작 화면 아래 한 줄과 클리어 화면 "제작진의 말".
+ * 이야기 속 인물이 아니라 제작진이 직접 하는 말이다. 후속작은 약속이 아니라 응원 목표로 말한다.
+ * 게임 분위기를 깨지 않게 짧고 담백하게 쓴다 (느낌표·"큰 힘" 같은 광고 말투는 피한다).
+ * url 이 비어 있으면 버튼이 "준비 중"으로 막힌다. qr 은 url 로 만든 그림 (public/support/).
+ * url 을 바꾸면 그림도 다시 만든다 (QR 이 옛 링크를 가리키지 않게). TODO(형씨): 문구 다듬기
  */
 export const SUPPORT = {
-  barLead: '학부생 셋이 만든 게임이에요.',
-  barText: '작은 후원이 Steam 후속작의 큰 힘이 됩니다!',
+  credit: '학부생 셋이 4주 동안 만든 게임',
+  openLabel: '후속작 응원하기',
   clearTitle: '제작진의 말',
   clearBody: [
-    '여기까지 와 주셔서 고마워요. 이 게임은 세 명이 4주 동안 만들었어요.',
-    '다음에는 코드를 직접 뜯어고치고 F12 로 더 깊이 탐험하는 정식 후속작을 Steam 에 내고 싶어요.',
-    '후원이 목표에 닿으면 후속작 개발을 시작할게요.',
+    '끝까지 와 주셔서 고마워요. 이 게임은 학부생 셋이 4주 동안 만들었어요.',
+    '다음에는 코드를 직접 뜯어고치며 F12 로 더 깊이 들어가는 후속작을 Steam 에 내고 싶어요. 응원이 목표에 닿으면 개발을 시작할게요.',
   ],
-  methods: {
-    kakaopay: { label: '카카오페이로 응원', url: 'https://qr.kakaopay.com/FMJTEuYWP', qr: '/support/kakaopay.svg' },
-  },
-  dialogNote: '후원은 코드를 직접 뜯어고치고 F12 로 탐험하는 Steam 후속작을 만드는 데 쓸게요. 목표에 닿으면 개발을 시작해요.',
-  dialogHint: '휴대폰 카메라로 QR 을 찍으면 카카오페이 송금 화면이 열려요.',
+  url: 'https://qr.kakaopay.com/FMJTEuYWP',
+  qr: '/support/kakaopay.svg',
+  qrAlt: '카카오페이 송금 QR',
+  dialogTitle: '후속작 응원하기',
+  dialogNote: '보내 주신 응원은 Steam 후속작 개발에 써요.',
+  dialogHint: '휴대폰 카메라로 찍으면 카카오페이 송금 화면이 열려요.',
   dialogLink: '휴대폰으로 보고 있다면 여기를 누르세요',
   notReady: '준비 중이에요',
   closeLabel: '닫기',
