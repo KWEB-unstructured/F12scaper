@@ -187,9 +187,19 @@ export default {
 - 500: `{ "error": "db_error" }`
 - Vercel Cron 이 하루 한 번 부른다 ([vercel.json](../vercel.json)). Supabase 무료 프로젝트 일시정지 방지
 
+### POST /api/feedback
+플레이어 의견 저장. 시작 화면 "의견 보내기" 창과 클리어 화면 아래 폼 (`src/ui/feedback.js`)
+- 요청: `{ "message": "1~1000자", "rating": 1~5 | null, "page": "start" | "clear", "sessionId": "uuid" | null, "website": "" }`
+- 201: `{ "ok": true }` (mock 이면 `mock: true`)
+- 400: `{ "error": "invalid_feedback" }` — 빈 의견·1000자 초과·보이지 않는 문자(줄바꿈·탭 제외)·page·rating 범위
+- 429: `{ "error": "too_many_feedback" }` — 한 세션 1시간에 5개, 전체 1시간에 300개 초과
+- `website` 는 사람 눈에 안 보이는 입력칸. 값이 있으면 봇으로 보고 201 만 주고 저장하지 않는다
+- `sessionId` 가 없거나 지워진 세션이면 세션 없이 저장한다
+
 ## 4. DB ([supabase/schema.sql](../supabase/schema.sql))
 - `sessions(id, nickname, started_at, finished_at, hints_used, wrong_attempts, stage_times, final_time)`
 - `rankings(session_id, nickname, final_time, hints_used, created_at)`
+- `feedback(id, created_at, session_id, page, rating, message)` ([migrations/003](../supabase/migrations/003_feedback.sql)). 세션을 지워도 의견은 남는다 (`on delete set null`)
 - RLS 켜고 정책 없음 → service_role(서버)만 접근.
 - 함수 `finish_session(...)` ([migrations/002](../supabase/migrations/002_finish_session.sql)): `/api/verify` 의 DB 처리. 실행 권한은 service_role 만.
 - 스키마를 바꿀 때는 `supabase/migrations/` 에 번호를 붙인 새 파일을 만들고, `schema.sql` 에도 최종 모양을 반영한다.

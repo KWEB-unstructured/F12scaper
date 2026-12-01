@@ -1,7 +1,10 @@
 // 담당: 정씨 · 시작 화면 (게임 제목, 시작 버튼, 윤리 안내, 크롬 권장)
 // 영화 타이틀처럼: 흐린 도서관 배경 위에 제목과 문구가 차례로 떠오른다. 이어지는 로그인·프롤로그와 같은 배경을 쓴다.
 // 문구는 src/content/story.js 의 START (형씨)
-import { ETHICS_NOTICE, START, SUPPORT } from '../content/story.js';
+import { ETHICS_NOTICE, START, FEEDBACK } from '../content/story.js';
+import { loadProgress } from '../core/state.js';
+import { openFeedbackDialog } from '../ui/feedback.js';
+import { createSupportBar, isSupportBarClosed } from '../ui/support-bar.js';
 
 /** 로그인 화면과 같이 쓰는 배경 (흐린 도서관 + 가장자리 어둡게 + 주사선) */
 export const BACKDROP = `
@@ -27,7 +30,7 @@ export function renderStart(root, { go }) {
         <div class="ts-actions ts-in">
           <button type="button" class="primary ts-start" data-start></button>
           <button type="button" class="ts-ghost" data-ranking></button>
-          <a class="button-link ts-ghost" data-support target="_blank" rel="noopener noreferrer"></a>
+          <button type="button" class="ts-ghost" data-feedback></button>
         </div>
       </div>
 
@@ -47,10 +50,9 @@ export function renderStart(root, { go }) {
   $('[data-mission]').append(...START.mission.map((text) => make('p', { className: 'ts-in', textContent: text })));
   $('[data-start]').textContent = START.startLabel;
   $('[data-ranking]').textContent = START.rankingLabel;
-  // 후원 페이지는 새 탭으로 연다 (게임 화면을 떠나지 않게)
-  $('[data-support]').href = SUPPORT.url;
-  $('[data-support]').textContent = SUPPORT.startLabel;
   $('[data-notice]').textContent = ETHICS_NOTICE;
+  // 후원 막대: 아래 영역 맨 위. × 로 닫으면 이번 탭에서는 다시 안 보인다
+  if (!isSupportBarClosed()) $('.ts-foot').prepend(createSupportBar({ closable: true }));
   $('[data-browser]').textContent = START.browserNote;
 
   // 문구가 위에서부터 차례로 떠오르도록 순서대로 지연을 준다
@@ -58,4 +60,8 @@ export function renderStart(root, { go }) {
 
   $('[data-start]').addEventListener('click', () => go('intro'));
   $('[data-ranking]').addEventListener('click', () => go('ranking'));
+  $('[data-feedback]').textContent = FEEDBACK.openLabel;
+  $('[data-feedback]').addEventListener('click', () =>
+    openFeedbackDialog(document.body, { page: 'start', sessionId: loadProgress()?.sessionId ?? null }),
+  );
 }
