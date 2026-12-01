@@ -80,7 +80,7 @@ export default {
     // 개발 서버에서만 보인다. 빌드하면 import.meta.env.DEV 가 false 로 바뀌어 이 블록이 통째로 빠진다
     if (import.meta.env.DEV) {
       const dev = el.querySelector('[data-dev]');
-      dev.textContent = '개발용: FINAL_ANSWER 가 없으면 최종 키는 test8';
+      dev.textContent = '개발용: 최종 키는 .env.local 의 FINAL_ANSWER, 비어 있으면 test8';
       dev.hidden = false;
     }
   },
