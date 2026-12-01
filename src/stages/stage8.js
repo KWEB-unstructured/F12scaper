@@ -5,7 +5,7 @@
 // 서버(api/verify.js)가 환경변수 FINAL_ANSWER 와 비교한다. 최종 키는 클라이언트 어디에도 없다.
 // 이 파일은 관리자 패널(모은 조각·조합 규칙·개발자 메시지)만 그린다. 주소 /system/terminate 는 5단계 실패 응답에 복선이 있다.
 //
-// 조합 규칙 (2026-12-01 형씨 확정): 각 조각의 첫 글자를 HTML 주석의 순서대로 이은 뒤 거꾸로 읽는다 (3단계 "거울" 수미상관).
+// 조합 규칙 (2026-11-30 형씨 확정): 각 조각의 첫 글자를, 패널에 숨긴 HTML 주석의 순서대로 잇는다.
 //   1단계 HTML 주석과 같은 모양으로 끝나는 수미상관. 순서는 공개돼도 괜찮다(글자는 각 단계 정답에서만 나온다).
 //   규칙대로 만든 최종 키는 Vercel 환경변수 FINAL_ANSWER 에만 넣는다. 키 원문은 레포에 적지 않는다.
 //   1~7단계 정답이나 아래 READ_ORDER 를 바꾸면 최종 키도 바뀐다 → 김씨에게 새 값을 따로 전한다.
@@ -40,7 +40,7 @@ export default {
   hints: [
     '규칙대로 첫 글자를 모았는데 말이 안 되는 단어가 나와. 처음 그 메모처럼, 화면 말고 코드 쪽에 순서가 숨어 있을지도.',
     '조합 규칙 위에서 오른쪽 클릭 → "검사". Elements(요소) 탭에서 바로 아래 <!-- --> 에 읽는 순서가 있어. 주소 빈칸은 5단계에서 거절당한 응답에 적혀 있었지.',
-    "주석의 순서대로 각 조각의 첫 글자를 이은 다음, 3단계처럼 거꾸로 읽자. 그 값을 Console(콘솔) 에 fetch('/system/terminate', { method: 'POST', body: JSON.stringify({ key: '거꾸로 읽은 값' }) }) 로 보내자.",
+    "주석의 순서대로 각 조각의 첫 글자를 이어서, Console(콘솔) 에 fetch('/system/terminate', { method: 'POST', body: JSON.stringify({ key: '이어 붙인 값' }) }) 를 입력하자.",
   ],
   taunts: ['종료 키 불일치. 비인가 종료 시도를 기록합니다.', '조합이 맞지 않습니다. 접근이 계속되면 차단됩니다.'],
   mount(el, ctx) {
@@ -52,7 +52,7 @@ export default {
           <ul data-fragments style="list-style: none; padding: 0"></ul>
           <p class="puzzle-label">자물쇠 조합 규칙</p>
           <div data-rule></div>
-          <!-- 끝까지 와 줘서 고마워요. 조각을 읽는 순서: ${READ_ORDER.join(' · ')}. 열쇠는 거울 속에 있어요. -->
+          <!-- 끝까지 와 줘서 고마워요. 조각을 읽는 순서: ${READ_ORDER.join(' · ')} -->
           <p class="puzzle-label">서버 종료 요청</p>
           <pre data-command style="white-space: pre-wrap; word-break: break-all; margin: 0"></pre>
           <p class="puzzle-label" data-note-who></p>
