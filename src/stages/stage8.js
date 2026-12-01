@@ -15,7 +15,7 @@ import { speakerName } from '../content/characters.js';
 const RULE = ['각 조각의 첫 글자를 하나씩 모아 이어 붙이면 문이 열린다.', '단, 읽는 순서는 화면에 보이는 대로가 아니다.'];
 
 /** 조각을 읽는 순서 (단계 번호). 화면에는 안 보이고 Elements 의 HTML 주석에만 있다 */
-const READ_ORDER = [5, 4, 6, 1, 2, 7, 3];
+const READ_ORDER = [3, 7, 2, 1, 6, 4, 5];
 
 /** 반쯤 지운 종료 요청. 주소는 5단계 응답의 maintenance, key 는 조합한 7글자 */
 const COMMAND_BLANK = "fetch('/______/_________', { method: 'POST', body: JSON.stringify({ key: '_______' }) })";
