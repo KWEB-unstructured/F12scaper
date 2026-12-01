@@ -1,6 +1,10 @@
 # F12scaper
 
-브라우저 개발자 도구로 푸는 웹 방탈출 게임 **F12 이스케이프**.
+브라우저 개발자 도구로 푸는 웹 방탈출 게임 **F12 이스케이프**. 플레이: https://f12scaper.vercel.app
+
+## 후속작 응원하기
+코드를 직접 뜯어고치고 F12 로 더 깊이 탐험하는 정식 후속작을 Steam 에 내고 싶어요.
+후원이 목표에 닿으면 후속작 개발을 시작합니다 → [GitHub Sponsors](https://github.com/sponsors/gaudium1257)
 
 ## 시작하기
 ```bash

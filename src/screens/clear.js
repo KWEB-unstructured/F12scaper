@@ -9,7 +9,7 @@ import { speakerName } from '../content/characters.js';
 import { totalHintsUsed } from '../core/game.js';
 import { formatDuration } from '../core/format.js';
 import { STAGES } from '../stages/index.js';
-import { ETHICS_NOTICE, CLEAR_TITLE } from '../content/story.js';
+import { ETHICS_NOTICE, CLEAR_TITLE, SUPPORT } from '../content/story.js';
 
 export function renderClear(root, { go }) {
   const p = loadProgress();
@@ -40,6 +40,11 @@ export function renderClear(root, { go }) {
       <ol class="stage-times" data-times></ol>
       <h2>오늘 사용한 개발자 도구 기능 7개</h2>
       <div class="tool-cards" data-cards></div>
+      <aside class="support-note" data-support>
+        <h2 data-support-title></h2>
+        <div data-support-body></div>
+        <a class="button-link primary" data-support-link target="_blank" rel="noopener noreferrer"></a>
+      </aside>
       <p class="notice" data-notice></p>
       <button type="button" class="primary" data-ranking>랭킹 보기</button>
       <button type="button" data-reset>처음부터 다시</button>
@@ -65,6 +70,11 @@ export function renderClear(root, { go }) {
       return card;
     }),
   );
+  // 제작진의 말: 이야기가 끝난 뒤 제작진이 직접 하는 말. 후원 페이지는 새 탭으로
+  $('[data-support-title]').textContent = SUPPORT.clearTitle;
+  $('[data-support-body]').replaceChildren(...SUPPORT.clearBody.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+  $('[data-support-link]').href = SUPPORT.url;
+  $('[data-support-link]').textContent = SUPPORT.clearLabel;
   $('[data-notice]').textContent = ETHICS_NOTICE;
   $('[data-ranking]').addEventListener('click', () => go('ranking'));
   $('[data-reset]').addEventListener('click', () => {

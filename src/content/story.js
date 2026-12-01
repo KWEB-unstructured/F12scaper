@@ -96,6 +96,24 @@ export const BLOG_UI = {
 /** 클리어 화면 제목. TODO(형씨): 결말 미정 — 결말이 정해지면 바꾼다 */
 export const CLEAR_TITLE = '탈출 성공';
 
+/**
+ * 후원 (GitHub Sponsors, 김씨 개인 계정). 시작 화면·클리어 화면의 버튼과 클리어 화면의 "제작진의 말".
+ * 이야기 속 인물이 아니라 제작진이 직접 하는 말이다. 후속작은 약속이 아니라 후원 목표로 말한다.
+ * 클래스 이름에 sponsor 를 쓰지 않는다 (광고 차단 목록이 자주 숨긴다. CLAUDE.md 규칙 8).
+ * TODO(형씨): 문구 다듬기
+ */
+export const SUPPORT = {
+  url: 'https://github.com/sponsors/gaudium1257',
+  startLabel: '♥ 후속작 응원하기',
+  clearTitle: '제작진의 말',
+  clearBody: [
+    '여기까지 와 주셔서 고마워요. 이 게임은 세 명이 4주 동안 만들었어요.',
+    '다음에는 코드를 직접 뜯어고치고 F12 로 더 깊이 탐험하는 정식 후속작을 Steam 에 내고 싶어요.',
+    '후원이 목표에 닿으면 후속작 개발을 시작할게요.',
+  ],
+  clearLabel: '♥ GitHub Sponsors 로 후원하기',
+};
+
 /** 단계에 taunts 가 없을 때 쓰는 크롤러 기본 경고 */
 export const DEFAULT_TAUNTS = ['허가되지 않은 입력입니다. 이 접근은 기록됩니다.', '화면에 보이는 것만으로는 통과할 수 없습니다.'];
 
