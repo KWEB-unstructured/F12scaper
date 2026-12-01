@@ -1476,121 +1476,112 @@ tr.mine {
   }
 }
 
-/* ───────── 후원 (시작 화면 막대 · 클리어 화면 제작진의 말 · QR 창) ─────────
-   ui/support-bar.js. 클래스 이름에 sponsor·donate 를 쓰지 않는다 (광고 차단 목록이 자주 숨긴다). */
-.support-bar {
+/* ───────── 후속작 응원 (시작 화면 아래 한 줄 · 클리어 화면 제작진의 말 · QR 창) ─────────
+   ui/support.js. 게임 화면을 가리지 않게 막대·떠 있는 상자 없이 화면 흐름 안에 둔다. 색은 게임의 앰버만 쓴다.
+   클래스 이름에 sponsor·donate 를 쓰지 않는다 (광고 차단 목록이 자주 숨긴다). */
+
+/* 시작 화면: 윤리 안내 위의 작은 한 줄 (만든 사람 · 후속작 응원하기 · 의견 보내기) */
+.ts-credit {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: center;
-  gap: var(--space-3) var(--space-4);
-  width: min(100%, 760px);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: var(--radius);
-  background: rgb(10 14 20 / 0.85);
-  color: #e6edf3;
-  font-size: 0.95rem;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: 0.85rem;
+  color: rgb(201 211 221 / 0.75);
 }
-.support-text {
-  flex: 1 1 260px;
+.ts-credit-dot {
+  color: rgb(201 211 221 / 0.35);
+}
+button.ts-link {
   color: #c9d3dd;
+  text-decoration-color: rgb(201 211 221 / 0.35);
+  text-underline-offset: 3px;
 }
-.support-text strong {
-  color: #fff;
+button.ts-link:hover:not(:disabled) {
+  color: var(--accent);
+  text-decoration-color: currentColor;
 }
-.support-actions {
-  display: flex;
-  gap: var(--space-2);
+button.ts-link.is-warm {
+  color: var(--accent);
+  text-decoration-color: rgb(245 165 36 / 0.4);
 }
-.support-btn {
-  padding: var(--space-2) var(--space-5);
-  border: none;
-  font-weight: 700;
+button.ts-link.is-warm:hover:not(:disabled) {
+  color: #ffb94a;
 }
-/* 각 서비스의 브랜드 색 */
-.support-btn.is-kakaopay {
-  background: #fee500;
-  color: #191919;
+
+/* 클리어 화면: 기록·버튼 아래 구분선 뒤, 제작진의 말과 의견 칸을 나란히 (좁으면 위아래로) */
+.clear-after {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5) var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
 }
-.support-btn.is-kakaopay:hover:not(:disabled) {
-  background: #f5dc00;
-}
-.support-close {
-  padding: 0 var(--space-1);
-  border: none;
-  background: none;
-  color: var(--muted);
-  font-size: 1.2rem;
-  line-height: 1;
-}
-.support-close:hover {
-  color: #fff;
-}
-/* 클리어 화면: 제작진의 말 상자 */
-.support-note {
+.clear-letter {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
-  max-width: 560px;
-  margin: var(--space-6) auto;
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  text-align: left;
 }
-.support-note h2 {
+.clear-letter h2 {
   margin: 0;
   font-size: 1rem;
 }
-.support-note [data-support-body] {
+.clear-letter-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-2);
   color: var(--muted);
+  line-height: 1.7;
 }
-.support-note .support-bar {
-  width: auto;
-  justify-content: flex-start;
-  padding: 0;
-  border: none;
-  background: none;
+/* 클리어 화면의 응원 버튼: 기본 버튼에 앰버 테두리만 (주요 버튼인 "랭킹 보기"보다 앞에 나서지 않게) */
+button.support-open.is-warm:not(.link) {
   margin-top: var(--space-2);
+  border-color: rgb(245 165 36 / 0.45);
+  color: var(--accent);
 }
+button.support-open.is-warm:not(.link):hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgb(245 165 36 / 0.08);
+}
+
 /* QR 창 */
 .support-dialog {
-  display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--space-3);
   text-align: center;
 }
+.support-dialog .modal-actions {
+  align-self: stretch;
+}
 .support-qr {
-  width: 200px;
-  height: 200px;
+  width: 176px;
+  height: 176px;
   padding: var(--space-2);
   border-radius: var(--radius);
   background: #fff;
 }
-.support-dialog-note {
-  max-width: 320px;
-  color: var(--muted);
+.modal-box p.support-dialog-note {
+  color: var(--fg);
+}
+.modal-box p.support-dialog-hint {
+  font-size: var(--fs-sm);
+}
+.support-link {
+  font-size: var(--fs-sm);
+  text-underline-offset: 3px;
 }
 
 /* ───────── 의견 보내기 (시작 화면 창 · 클리어 화면 아래) ─────────
    ui/feedback.js. 클래스 이름은 opinion-* (feedback 같은 단어는 방해 요소 차단 목록이 숨길 수 있다) */
+/* 클리어 화면: 제작진의 말 옆 칸 (상자 없이 화면 흐름 안에) */
 .opinion-box {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  max-width: 560px;
-  margin: 0 auto var(--space-6);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel-2);
-  text-align: left;
+  min-width: 0;
 }
 .opinion-box h2,
 .opinion-dialog h2 {
