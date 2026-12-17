@@ -142,7 +142,7 @@ export default {
 
 ### GET /api/stage5
 5단계 퍼즐용. **항상 실패 상태 코드**를 보내지만 본문·헤더에 단서를 담는다. 화면(`src/stages/stage5.js`)은 `res.ok` 만 보고 본문을 읽지 않는다.
-- 403: `{ "error": "access_denied", "message", "record", "key_tail": "열쇠 뒷부분", "note", "maintenance" }` + 헤더 `X-Archive-Key: 열쇠 앞부분`
+- 403: `{ "error": "access_denied", "message", "file", "key_tail": "열쇠 뒷부분", "note", "maintenance" }` + 헤더 `X-Archive-Key: 열쇠 앞부분`
 - `maintenance` 에 8단계에서 쓸 주소 `POST /system/terminate` 가 적혀 있다 (뒷문 복선)
 - 정답 = 헤더 값 + `key_tail`. 바꿀 때는 [api/stage5.js](../api/stage5.js) 의 두 상수와 stage5.js 의 `answerHash` 를 같이 바꾼다
 

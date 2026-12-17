@@ -1476,6 +1476,69 @@ tr.mine {
   }
 }
 
+/* ── 8단계: 무너진 블로그 (screens/stage.js 가 .game 에 .is-broken 을 붙인다) ──
+   들어올 때 본문이 한 번 지직거리고, 메뉴가 사라지고, 글 머리·방문자 수·글 목록이 깨진다.
+   머문 시간·조각·최근 메모는 그대로 둔다 (기록과 진행 상황은 끝까지 볼 수 있어야 한다).
+   글 안의 "서버 점검 중" 화면과 개발자 글 조각은 stages.css 의 8단계 구역 */
+.is-broken .blog-head {
+  background: #1d1414;
+}
+.is-broken .blog-menu {
+  visibility: hidden;
+}
+.is-broken .blog-name {
+  color: #c9302c;
+  animation: broken-flicker 5s steps(1) infinite;
+}
+@keyframes broken-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  91% {
+    opacity: 0.2;
+  }
+  93% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0.4;
+  }
+}
+.is-broken .blog-cols {
+  animation: puzzle-revert 0.8s steps(2) both;
+}
+.is-broken .post-meta,
+.is-broken .post-count {
+  font-family: var(--font-mono);
+  color: #bbb;
+}
+.is-broken .side {
+  background: #e2e2e2;
+}
+.is-broken .side-visit-count {
+  font-size: 0;
+}
+.is-broken .side-visit-count::after {
+  content: 'TODAY ?? / TOTAL ????';
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #aaa;
+}
+.is-broken .side-posts li {
+  display: none;
+}
+.is-broken .side-posts::after {
+  content: '글 목록을 불러오지 못했습니다.';
+  color: #aaa;
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-broken .blog-name,
+  .is-broken .blog-cols {
+    animation: none;
+  }
+}
+
 /* ───────── 후속작 응원 (시작 화면 아래 한 줄 · 클리어 화면 제작진의 말 · QR 창) ─────────
    ui/support.js. 게임 화면을 가리지 않게 막대·떠 있는 상자 없이 화면 흐름 안에 둔다. 색은 게임의 앰버만 쓴다.
    클래스 이름에 sponsor·donate 를 쓰지 않는다 (광고 차단 목록이 자주 숨긴다). */

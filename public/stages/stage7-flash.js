@@ -38,8 +38,8 @@
     box.textContent = value;
     box.style.opacity = '1';
     hideTimer = setTimeout(function () {
-      box.textContent = '신호 대기 중... (' + flashCount + '회 수신)';
-      box.style.opacity = '0.45';
+      box.textContent = 'TODAY ' + (2 + flashCount);
+      box.style.opacity = '1';
     }, FLASH_MS);
   }
 
@@ -60,8 +60,8 @@
   function start(target) {
     stop();
     box = target;
-    box.textContent = '신호 대기 중...';
-    box.style.opacity = '0.45';
+    box.textContent = 'TODAY 2';
+    box.style.opacity = '1';
     nextTimer = setTimeout(flashOnce, 1500);
   }
 

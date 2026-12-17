@@ -17,6 +17,19 @@
   text-align: center;
 }
 
+/* ── 공통: 블로그 글 본문 ── */
+/* 4단계: 잠긴 글 안내 */
+.post-lock {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  background: #f7f7f7;
+  color: var(--danger);
+}
+.post-lock.is-open {
+  color: var(--ok);
+}
+
 /* ── 2단계 (정씨) ──
    .next 에는 display 를 쓰지 않는다. 숨김은 버튼의 인라인 style 한 곳에만 둔다. */
 .wizard {
@@ -60,13 +73,44 @@
   font-weight: 700;
 }
 
+/* ── 3단계 (형씨): 글 속 코드 상자 ── */
+.code-note {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  background: #f7f7f7;
+  color: #555;
+  white-space: pre-wrap;
+}
+
+/* ── 5단계 (김씨): 첨부파일 ── */
+.file-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 520px;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  background: #f7f7f7;
+}
+.file-name {
+  flex: 1;
+}
+.file-status {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--danger);
+}
+
 /* ── 6단계 (정씨): 375px 이하에서만 보이는 문장 ──
-   "모바일 전용 게시판". 비공개 글의 내용(개발자 메시지 + 여섯 번째 조각)은 HTML 에 없고,
+   "모바일 스킨 적용 안내" 글의 미리보기 상자. 비공개 글의 내용(개발자 메시지 + 여섯 번째 조각)은 HTML 에 없고,
    아래 @media (max-width: 375px) 안의 .board-secret::after 로만 붙는다.
    정답을 바꾸면 그 content 문자열과 stage6.js 의 answerHash 를 같이 바꾼다. */
 .board {
   max-width: 560px;
-  margin: 0; /* 블로그 글 본문처럼 왼쪽 정렬 */
+  margin: var(--space-4) 0 0; /* 블로그 글 본문처럼 왼쪽 정렬 */
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--panel-2);
@@ -158,4 +202,50 @@
     color: var(--fg);
     letter-spacing: normal;
   }
+}
+
+/* ── 7단계 (형씨): 방문자 카운터 ──
+   글자는 public/stages/stage7-flash.js 가 바꾼다 (평소 TODAY n, 0.1초 동안 가짜 글자) */
+.counter {
+  display: inline-block;
+  min-width: 12em;
+  margin-top: var(--space-4);
+  padding: 0.6em 1.2em;
+  border: 2px inset #999;
+  background: #111;
+  color: #ff5a3c;
+  font: 1.4em monospace;
+  letter-spacing: 0.1em;
+  text-align: center;
+}
+
+/* ── 8단계 (김씨): 무너진 블로그의 글 본문 ──
+   "서버 점검 중" 화면 아래로 개발자의 글 조각(.scrap)만 남아 있다. 블로그 전체 연출은 base.css 의 .is-broken */
+.crash {
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid #e4b9b9;
+  background: #fbefef;
+}
+.crash-code {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--danger);
+}
+.crash-sub {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.scrap {
+  max-width: 600px;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed #bbb;
+  background: #fffdf5;
+}
+.scrap:nth-of-type(odd) {
+  transform: rotate(-0.4deg);
+}
+.scrap:nth-of-type(even) {
+  transform: rotate(0.5deg);
 }

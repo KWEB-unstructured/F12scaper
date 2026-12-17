@@ -27,7 +27,7 @@ import { EVENTS, on, startGame, startLocalGame, getState, mountStage,
 
 `State`:
 ```js
-{ finished: false, stage: 4, totalStages: 8, title: '권한이 없습니다',
+{ finished: false, stage: 4, totalStages: 8, title: '관리자만 볼 수 있는 글',
   inputEnabled: true,            // false 면 입력창 숨김 (3단계)
   recovery: 38,                  // 탈출 진행률 % (화면 라벨은 content/characters.js 의 PROGRESS_LABEL)
   hintsUsed: 1, hintsTotal: 3, nextHintCostMin: 5,   // 다 열었으면 null
