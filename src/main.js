@@ -3,7 +3,7 @@ import './styles/stages.css';
 import './styles/prologue.css';
 import './styles/interlude.css';
 import { loadProgress, resetProgress, createProgress, saveProgress } from './core/state.js';
-import { isFinished, TOTAL_STAGES } from './core/game.js';
+import { isFinished, penaltyMs, TOTAL_STAGES } from './core/game.js';
 import { renderStart } from './screens/start.js';
 import { renderMobile, isMobileDevice } from './screens/mobile.js';
 import { renderIntro } from './screens/intro.js';
@@ -69,7 +69,11 @@ if (import.meta.env.DEV) {
       // 결말은 클리어 화면이 튼다: 다 깬 진행 + 가짜 결과
       const p = createProgress({ sessionId: 'dev-local', nickname: '개발자', startedAt: new Date().toISOString() });
       p.stage = TOTAL_STAGES + 1;
-      p.result = { finalTime: 0, rank: null };
+      // 클리어 화면(영수증)을 볼 수 있게 예시 기록을 넣는다: 단계별 시간 · 5단계 도움말 1회 · 12위
+      const times = [134, 220, 245, 392, 491, 347, 560, 423];
+      times.forEach((sec, i) => (p.stageTimes[i + 1] = sec * 1000));
+      p.hints = { 5: 1 };
+      p.result = { finalTime: times.reduce((a, b) => a + b, 0) * 1000 + penaltyMs(p), rank: 12 };
       saveProgress(p);
     }
     if (interlude) saveScenes({ seen: [], pending: [interlude], revealed: false });

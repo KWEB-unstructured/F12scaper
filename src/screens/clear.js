@@ -1,17 +1,40 @@
-// 담당: 정씨 · 클리어 화면 (최종 기록, 단계별 소요 시간, 사용한 개발자 도구 기능 카드, 공유)
+// 담당: 정씨 · 클리어 화면 (2026-12-17 시안 G1 · 도서관 열람 영수증)
 // 처음 들어오면 결말 장면(content/interludes.js 의 'ending')을 먼저 틀고 기록을 보여 준다.
-// 8단계 통과 → ESCAPE COMPLETE(screens/stage.js) → 결말 장면 → 클리어 화면. 장면 도중 새로고침해도 여기서 다시 튼다.
+// 8단계 통과 → ESCAPE COMPLETE(screens/stage.js) → 결말 장면(도서관 모니터) → 클리어 화면. 장면 도중 새로고침해도 여기서 다시 튼다.
+//
+//   .clear-page       화면 전체 (어두운 도서관 색). 넓으면 영수증 | 제목·기록·버튼·도구, 좁으면 제목 → 영수증 → 나머지
+//     .receipt        열람실 이용 영수증: 입실·퇴실 · 단계별 시간 · 소계 · 도움말 · 합계 · 바코드
+//     .clear-head     ESCAPE COMPLETE · 탈출 성공 · 한 줄
+//     .clear-side     기록 칸 3개 · 버튼(랭킹 · 기록 공유 · 처음부터 다시) · 오늘 익힌 개발자 도구
+//     .clear-after    제작진의 말(+ 후속작 응원) | 의견 보내기
+// 문구는 content/story.js 의 CLEAR. 닉네임·단계 제목처럼 바뀌는 글자는 textContent 로만 넣는다.
 import { loadProgress, resetProgress } from '../core/state.js';
 import { clearScenes, loadScenes, beginScene, endScene } from './scenes-state.js';
 import { playInterlude } from '../ui/interlude.js';
 import { INTERLUDES } from '../content/interludes.js';
 import { speakerName } from '../content/characters.js';
-import { totalHintsUsed } from '../core/game.js';
+import { totalHintsUsed, penaltyMs } from '../core/game.js';
 import { formatDuration } from '../core/format.js';
 import { STAGES } from '../stages/index.js';
-import { ETHICS_NOTICE, CLEAR_TITLE, SUPPORT, FEEDBACK } from '../content/story.js';
+import { ETHICS_NOTICE, CLEAR_TITLE, CLEAR, SUPPORT, FEEDBACK } from '../content/story.js';
 import { createFeedbackForm } from '../ui/feedback.js';
 import { createSupportButton } from '../ui/support.js';
+
+const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const pad = (n) => String(n).padStart(2, '0');
+/** 시각 → "2026-12-17 21:03" (플레이어 컴퓨터 시간대) */
+const formatClock = (date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+/** 영수증 줄: 왼쪽 글자 · 오른쪽 글자 */
+const receiptRow = (left, right, className = 'receipt-row') => {
+  const row = make('div', { className });
+  row.append(make('span', { textContent: left }), make('span', { textContent: right }));
+  return row;
+};
+/** "Elements(요소) — HTML 주석" → "Elements · HTML 주석" (도구 목록은 짧은 이름으로) */
+const shortTool = (tool) => tool.replace(/\s*\([^)]*\)/g, '').replace(' — ', ' · ');
+/** "[JavaScript] 디버그용 함수 정리" → "디버그용 함수 정리" (영수증 한 줄에 들어가게 머리표를 뺀다) */
+const shortTitle = (title) => title.replace(/^\[[^\]]*\]\s*/, '');
 
 export function renderClear(root, { go }) {
   const p = loadProgress();
@@ -34,64 +57,163 @@ export function renderClear(root, { go }) {
     };
   }
 
+  const { finalTime, rank } = p.result;
+  const hints = totalHintsUsed(p);
+  const penalty = penaltyMs(p);
+  const startedAt = new Date(p.startedAt);
+  const time = formatDuration(finalTime);
+
   root.innerHTML = `
-    <section class="screen clear-screen">
-      <h1 data-title></h1>
-      <p class="record">최종 기록 <strong>${formatDuration(p.result.finalTime)}</strong></p>
-      <p>${p.result.rank ? `${p.result.rank}위` : '순위 집계 중'} · 힌트 ${totalHintsUsed(p)}개</p>
-      <ol class="stage-times" data-times></ol>
-      <h2>오늘 사용한 개발자 도구 기능 7개</h2>
-      <div class="tool-cards" data-cards></div>
-      <div class="actions">
-        <button type="button" class="primary" data-ranking>랭킹 보기</button>
-        <button type="button" data-reset>처음부터 다시</button>
+    <section class="clear-page">
+      <div class="clear-wrap">
+        <div class="clear-top">
+          <div class="clear-head">
+            <p class="clear-kicker" data-kicker></p>
+            <h1 data-title></h1>
+            <p class="clear-lead" data-lead></p>
+          </div>
+          <section class="receipt" data-receipt>
+            <p class="receipt-title" data-receipt-title></p>
+            <p class="receipt-sub" data-receipt-sub></p>
+            <hr />
+            <div data-visit></div>
+            <hr />
+            <ol class="receipt-list" data-times></ol>
+            <hr />
+            <div data-sum></div>
+            <hr />
+            <div data-crawler></div>
+            <div class="receipt-code" aria-hidden="true"></div>
+          </section>
+          <div class="clear-side">
+            <dl class="clear-stats" data-stats></dl>
+            <div class="clear-actions">
+              <button type="button" class="primary" data-ranking></button>
+              <button type="button" data-share></button>
+              <button type="button" data-reset></button>
+            </div>
+            <section>
+              <h2 class="clear-h2" data-tools-title></h2>
+              <ul class="clear-tools" data-tools></ul>
+            </section>
+          </div>
+        </div>
+        <div class="clear-after">
+          <aside class="clear-letter" data-support>
+            <h2 data-support-title></h2>
+            <div class="clear-letter-body" data-support-body></div>
+          </aside>
+          <section class="opinion-box" data-opinion>
+            <h2 data-opinion-title></h2>
+            <p class="opinion-intro" data-opinion-intro></p>
+          </section>
+        </div>
+        <p class="clear-notice" data-notice></p>
       </div>
-      <div class="clear-after">
-        <aside class="clear-letter" data-support>
-          <h2 data-support-title></h2>
-          <div class="clear-letter-body" data-support-body></div>
-        </aside>
-        <section class="opinion-box" data-opinion>
-          <h2 data-opinion-title></h2>
-          <p class="opinion-intro" data-opinion-intro></p>
-        </section>
-      </div>
-      <p class="notice" data-notice></p>
     </section>`;
 
   const $ = (sel) => root.querySelector(sel);
-  $('[data-title]').textContent = CLEAR_TITLE; // 결말 미정 — 문구는 story.js 에서 바꾼다
+  $('[data-kicker]').textContent = CLEAR.kicker;
+  $('[data-title]').textContent = CLEAR_TITLE;
+  $('[data-lead]').textContent = CLEAR.lead;
+
+  // ── 영수증 ──
+  $('[data-receipt]').setAttribute('aria-label', CLEAR.receiptLabel);
+  $('[data-receipt-title]').textContent = CLEAR.receiptTitle;
+  $('[data-receipt-sub]').textContent = CLEAR.seat;
+  // 퇴실 = 시작 + 실제 걸린 시간 (최종 기록에서 도움말 감점을 뺀 값)
+  const visit = [receiptRow(CLEAR.user, p.nickname)];
+  if (!Number.isNaN(startedAt.getTime())) {
+    visit.unshift(
+      receiptRow(CLEAR.checkIn, formatClock(startedAt)),
+      receiptRow(CLEAR.checkOut, formatClock(new Date(startedAt.getTime() + finalTime - penalty))),
+    );
+  }
+  $('[data-visit]').replaceChildren(...visit);
   $('[data-times]').replaceChildren(
-    ...STAGES.map((s) =>
-      Object.assign(document.createElement('li'), {
-        textContent: `${s.id}단계 ${s.title} — ${formatDuration(p.stageTimes[s.id] ?? 0)}`,
-      }),
-    ),
-  );
-  $('[data-cards]').replaceChildren(
-    ...STAGES.filter((s) => s.toolUsage).map((s) => {
-      const card = document.createElement('article');
-      card.className = 'tool-card';
-      card.append(
-        Object.assign(document.createElement('h3'), { textContent: s.tool }),
-        Object.assign(document.createElement('p'), { textContent: s.toolUsage }),
+    ...STAGES.map((s) => {
+      const li = make('li');
+      li.append(
+        make('span', { textContent: pad(s.id) }),
+        make('span', { className: 'receipt-name', textContent: shortTitle(s.title) }),
+        make('span', { textContent: formatDuration(p.stageTimes[s.id] ?? 0) }),
       );
-      return card;
+      return li;
     }),
   );
+  $('[data-sum]').replaceChildren(
+    receiptRow(CLEAR.subtotal, formatDuration(finalTime - penalty)),
+    receiptRow(CLEAR.hints(hints), `+${formatDuration(penalty)}`),
+    receiptRow(CLEAR.total, time, 'receipt-row receipt-total'),
+  );
+  $('[data-crawler]').replaceChildren(receiptRow(CLEAR.crawler, CLEAR.crawlerCount));
+
+  // ── 기록 칸 · 버튼 · 도구 ──
+  const stat = (label, value, className = '') => {
+    const box = make('div', { className: `clear-stat ${className}`.trim() });
+    box.append(make('dt', { textContent: label }), make('dd', { textContent: value }));
+    return box;
+  };
+  $('[data-stats]').replaceChildren(
+    stat(CLEAR.statTime, time),
+    stat(CLEAR.statRank, rank ? CLEAR.rank(rank) : CLEAR.rankPending, 'is-rank'),
+    stat(CLEAR.statHints, CLEAR.hintCount(hints)),
+  );
+  const tools = STAGES.filter((s) => s.toolUsage);
+  $('[data-tools-title]').textContent = CLEAR.toolsTitle(tools.length);
+  $('[data-tools]').replaceChildren(
+    ...tools.map((s) => {
+      const li = make('li');
+      li.append(make('b', { textContent: shortTool(s.tool) }), make('span', { textContent: s.toolUsage }));
+      return li;
+    }),
+  );
+
   // 기록·버튼 아래, 구분선 뒤에 제작진의 말(+ 후속작 응원 버튼)과 의견 칸을 나란히 둔다. 기록보다 앞에 나서지 않게 한다
   $('[data-support-title]').textContent = SUPPORT.clearTitle;
-  $('[data-support-body]').replaceChildren(...SUPPORT.clearBody.map((text) => Object.assign(document.createElement('p'), { textContent: text })));
+  $('[data-support-body]').replaceChildren(...SUPPORT.clearBody.map((text) => make('p', { textContent: text })));
   $('[data-support]').append(createSupportButton({ className: 'is-warm' }));
   // 의견 보내기: 이 판의 세션과 같이 저장해서 기록(단계 시간 등)과 함께 볼 수 있게 한다
   $('[data-opinion-title]').textContent = FEEDBACK.title;
   $('[data-opinion-intro]').textContent = FEEDBACK.intro;
   $('[data-opinion]').append(createFeedbackForm({ page: 'clear', sessionId: p.sessionId }));
   $('[data-notice]').textContent = ETHICS_NOTICE;
-  $('[data-ranking]').addEventListener('click', () => go('ranking'));
-  $('[data-reset]').addEventListener('click', () => {
+
+  const ranking = $('[data-ranking]');
+  const share = $('[data-share]');
+  const reset = $('[data-reset]');
+  ranking.textContent = CLEAR.ranking;
+  share.textContent = CLEAR.share;
+  reset.textContent = CLEAR.reset;
+  ranking.addEventListener('click', () => go('ranking'));
+  reset.addEventListener('click', () => {
     resetProgress();
     clearScenes();
     go('start');
   });
+  // 기록 공유: 클립보드에 기록 한 줄 + 주소를 넣는다. 클립보드가 막힌 환경(일부 휴대폰 브라우저)만 공유 창을 연다.
+  // PC 크롬에도 공유 창(navigator.share)이 있지만, 윈도우 공유 창보다 복사가 익숙해서 복사를 먼저 쓴다
+  let shareTimer = 0;
+  share.addEventListener('click', async () => {
+    const text = CLEAR.shareText(time, rank);
+    const url = location.origin;
+    let label = CLEAR.shared;
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+    } catch {
+      try {
+        if (!navigator.share) throw new Error('no share');
+        await navigator.share({ text, url });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return; // 공유 창을 그냥 닫은 경우
+        label = CLEAR.shareFailed;
+      }
+    }
+    share.textContent = label;
+    clearTimeout(shareTimer);
+    shareTimer = setTimeout(() => (share.textContent = CLEAR.share), 2000);
+  });
+
+  return () => clearTimeout(shareTimer);
 }

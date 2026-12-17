@@ -1319,20 +1319,300 @@ button.primary.danger {
   color: #2a0505;
 }
 
-/* ───────── 9. 클리어·랭킹 (임시, 다음 주에 다듬기) ───────── */
-.tool-cards {
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--space-3);
+/* ───────── 9. 클리어 화면 (2026-12-17 시안 G1 · 도서관 열람 영수증) ─────────
+   결말(도서관 모니터) 바로 뒤라 어두운 도서관 색. 화면 전체를 덮고(fixed) 이 안에서만 스크롤한다.
+   제작진의 말·의견 칸(아래 "후속작 응원"·"의견 보내기" 구역)은 이 안에서 다시 정한 토큰을 그대로 받는다. */
+.clear-page {
+  --bg: #15110d;
+  --panel: #1d1813;
+  --panel-2: #1d1813;
+  --border: #3a3229;
+  --fg: #e9e2d6;
+  --muted: #b5aa98;
+  --accent: #e8b86a;
+  --accent-fg: #1a140d;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Nanum Gothic', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+  animation: game-in 0.6s ease-out both;
 }
-.tool-card {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel-2);
+.clear-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  max-width: 1088px;
+  margin: 0 auto;
+  padding: 72px 32px 96px;
+}
+/* 넓은 화면: 영수증 | 제목 · 기록 */
+.clear-top {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  grid-template-areas:
+    'receipt head'
+    'receipt side';
+  grid-template-rows: auto 1fr;
+  gap: 36px 72px;
+  align-items: start;
+}
+.clear-head {
+  grid-area: head;
+  padding-top: 12px;
+}
+.clear-kicker {
+  margin-bottom: 10px;
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  color: #a8987f;
+}
+.clear-head h1 {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #f4ecdf;
+}
+.clear-lead {
+  margin-top: 14px;
+  font-size: 18px;
+  line-height: 1.7;
+  color: #c9bfae;
 }
 
+/* 영수증: 종이색 + 고정폭 글자 + 점선 구분 + 바코드 */
+.receipt {
+  grid-area: receipt;
+  padding: 36px 32px 28px;
+  background: #f7f3ea;
+  color: #2a2621;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+  transform: rotate(-1.2deg);
+}
+.receipt hr {
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px dashed #9a9286;
+}
+.receipt-title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.receipt-sub {
+  margin-bottom: 14px;
+  text-align: center;
+  color: #6d665c;
+}
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.receipt-total {
+  align-items: baseline;
+  margin-top: 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.receipt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.receipt-list li {
+  display: flex;
+  gap: 8px;
+}
+.receipt-name {
+  flex: 1;
+  min-width: 0;
+}
+.receipt-code {
+  height: 44px;
+  margin-top: 18px;
+  background: repeating-linear-gradient(90deg, #2a2621 0 2px, transparent 2px 5px, #2a2621 5px 6px, transparent 6px 9px, #2a2621 9px 12px, transparent 12px 14px);
+}
+
+/* 기록 칸 3개 · 버튼 · 오늘 익힌 도구 */
+.clear-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  min-width: 0;
+}
+.clear-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0;
+}
+.clear-stat {
+  padding: 20px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+}
+.clear-stat dt {
+  font-size: 13px;
+  color: #a8987f;
+}
+.clear-stat dd {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 700;
+  color: #f4ecdf;
+}
+.clear-stat.is-rank dd {
+  color: var(--accent);
+}
+.clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.clear-actions button {
+  min-height: 48px;
+  padding: 0 24px;
+  border-color: #5a4e40;
+  background: none;
+  font-size: 16px;
+}
+.clear-actions button.primary {
+  padding: 0 28px;
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.clear-h2 {
+  margin-bottom: 14px;
+  font-size: 20px;
+  color: #f4ecdf;
+}
+.clear-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.clear-tools li {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 0;
+  border-top: 1px solid #2f2820;
+}
+.clear-tools b {
+  color: var(--accent);
+}
+.clear-tools span {
+  color: var(--muted);
+}
+.clear-page .clear-after {
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  padding-top: 40px;
+  border-top-color: #2f2820;
+}
+.clear-page .clear-letter h2,
+.clear-page .opinion-box h2 {
+  font-size: 18px;
+  color: #f4ecdf;
+}
+.clear-page .opinion-text {
+  background: var(--panel);
+}
+.clear-page .opinion-star {
+  color: rgb(233 226 214 / 0.25);
+}
+.clear-notice {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #8c8172;
+}
+
+/* 좁은 화면: 제목 → 영수증 → 기록·버튼·도구 → 제작진의 말 → 의견 */
+@media (max-width: 860px) {
+  .clear-wrap {
+    gap: 28px;
+    padding: 32px 20px 64px;
+  }
+  .clear-top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'head'
+      'receipt'
+      'side';
+    gap: 28px;
+  }
+  .clear-head {
+    padding-top: 0;
+  }
+  .clear-kicker {
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+  .clear-head h1 {
+    font-size: 40px;
+  }
+  .clear-lead {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .receipt {
+    padding: 24px 20px 18px;
+    font-size: 13px;
+    transform: none;
+  }
+  .receipt-title {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .receipt-total {
+    font-size: 20px;
+  }
+  .clear-side {
+    gap: 28px;
+  }
+  .clear-stats {
+    gap: 8px;
+  }
+  .clear-stat {
+    padding: 12px;
+  }
+  .clear-stat dd {
+    font-size: 22px;
+  }
+  .clear-actions button {
+    flex: 1 1 auto;
+  }
+  .clear-actions button.primary {
+    flex-basis: 100%;
+  }
+  .clear-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clear-page .clear-after {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clear-page {
+    animation: none;
+  }
+}
+
+/* 랭킹 화면 (임시, 다음에 다듬기) */
 table {
   width: 100%;
   border-collapse: collapse;

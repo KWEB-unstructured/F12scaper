@@ -105,6 +105,40 @@ export const BLOG_UI = {
 export const CLEAR_TITLE = '탈출 성공';
 
 /**
+ * 클리어 화면 (2026-12-17 시안 G1 · 도서관 열람 영수증). 결말에서 도서관 의자에 앉아 깨어난 뒤라,
+ * 기록을 열람실 좌석 이용 영수증처럼 보여 준다. 숫자는 진행 기록(core/state.js)에서 채운다.
+ */
+export const CLEAR = {
+  kicker: 'ESCAPE COMPLETE',
+  lead: '축하합니다! 탈출에 성공하셨습니다.',
+  receiptLabel: '열람실 이용 영수증',
+  receiptTitle: '중앙도서관 열람실 이용내역',
+  seat: '좌석 번호 0002',
+  checkIn: '입실',
+  checkOut: '퇴실',
+  user: '이용자',
+  subtotal: '소계',
+  hints: (n) => `도움말 ${n}회`,
+  total: '합계',
+  crawler: '크롤러 수집 기록',
+  crawlerCount: '0건',
+  statTime: '최종 기록',
+  statRank: '순위',
+  statHints: '도움말',
+  rank: (n) => `${n}위`,
+  rankPending: '집계 중',
+  hintCount: (n) => `${n}회`,
+  ranking: '랭킹 보기',
+  share: '기록 공유',
+  shared: '복사했어요',
+  shareFailed: '복사하지 못했어요',
+  /** 기록 공유: 클립보드에 이 글과 게임 주소를 넣는다 (클립보드가 막히면 공유 창) */
+  shareText: (time, rank) => `F12 이스케이프 탈출 성공 · ${time}${rank ? ` · ${rank}위` : ''}`,
+  reset: '처음부터 다시',
+  toolsTitle: (n) => `오늘 익힌 개발자 도구 ${n}가지`,
+};
+
+/**
  * 후속작 응원 (카카오페이 송금코드). 시작 화면 아래 한 줄과 클리어 화면 "제작진의 말".
  * 이야기 속 인물이 아니라 제작진이 직접 하는 말이다. 후속작은 약속이 아니라 응원 목표로 말한다.
  * 게임 분위기를 깨지 않게 짧고 담백하게 쓴다 (느낌표·"큰 힘" 같은 광고 말투는 피한다).
