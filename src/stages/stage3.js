@@ -4,6 +4,8 @@
 //
 // 퍼즐: 열쇠는 탭 제목(document.title)에 거꾸로 적혀 있다. 콘솔 로그가 unlock() 의 존재와
 // "열쇠는 이 페이지의 이름 속에 있다"는 것을 알려 준다. 튜토리얼(★★)이라 꼬임은 뒤집기 하나만 둔다.
+// 화면은 개발자가 쓴 기술 글 "디버그용 함수 정리". 함수 이름은 화면에 적지 않고(콘솔 로그로만 알린다),
+// 코드 상자에 "열쇠는 거울 속에" 한 줄을 남긴다. "거울"은 8단계(거꾸로 읽는 최종 키·숨은 주석)와 짝이라 빼지 않는다.
 
 import { CONSOLE_STYLES } from '../content/console-messages.js';
 
@@ -11,7 +13,7 @@ const ORIGINAL_TITLE = document.title;
 
 // 탭 제목에 들어갈 열쇠 (퍼즐 안에 숨긴 원문이라 커밋 예외. CLAUDE.md 규칙 7)
 const REVERSED_KEY = 'rorrim';
-const PUZZLE_TITLE = `무료 과제 자료실 · ${REVERSED_KEY}`;
+const PUZZLE_TITLE = `디버그용 함수 정리 · ${REVERSED_KEY}`;
 
 // 콘솔 로그 화자는 크롤러 (2026-11-24 결정 2-2). 색은 프롤로그·크롤러 흔적(content/crawler.js)과 같은 회색
 // TODO(형씨): 정씨가 [보안시스템]·[spider] 를 [crawler] 로 통일했다. 문구 다듬기
@@ -20,13 +22,13 @@ const LOG_CRAWLER = CONSOLE_STYLES.crawler;
 /** @type {import('./types.js').Stage} */
 export default {
   id: 3,
-  title: '남겨진 함수',
+  title: '[JavaScript] 디버그용 함수 정리',
   tool: 'Console(콘솔)',
   toolUsage: '페이지의 변수와 함수를 직접 호출해 보며 동작을 확인하고 에러 로그를 읽는다.',
   // 주인공 독백 (2026-11-24 결정 2-1). TODO(형씨): 정씨가 존댓말 → 반말 독백으로만 바꿨다. 다듬기
   guide: [
-    '문이 잠겨 있어. 이번엔 Console(콘솔) 탭을 열어 보자.',
-    '누군가 쓰던 함수가 아직 남아 있는 것 같아.',
+    '개발자가 쓰던 함수가 아직 안 지워졌대. 이번엔 Console(콘솔) 탭을 열어 보자.',
+    '함수를 부르려면 열쇠가 필요한가 봐. 거울 속에 있다는데…',
   ],
   answerHash: '38470831ef0a340415dbf750af2ffb9c8c1f5353fa8064702b9359b1a7a0e816', // 원문은 REVERSED_KEY 를 뒤집은 값
   input: false,
@@ -38,8 +40,9 @@ export default {
   mount(el, ctx) {
     document.title = PUZZLE_TITLE;
     el.innerHTML = `
-      <p class="puzzle-text">나가는 문이 잠겨 있다.</p>
-      <p class="puzzle-text">문 위에 작은 글씨: <q>열쇠는 거울 속에 있다.</q></p>
+      <p>테스트할 때 잠긴 글을 콘솔에서 바로 열려고 만든 함수. 배포 전에 지워야 하는데 아직 못 지웠다.</p>
+      <pre class="code-note">// 콘솔에서 쓰던 디버그용 함수
+// 열쇠는 거울 속에.</pre>
     `;
 
     console.log('%c[crawler] 출입 잠금 상태입니다.', LOG_CRAWLER);

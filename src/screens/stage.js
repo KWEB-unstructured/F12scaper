@@ -3,17 +3,18 @@
 // 가짜 브라우저 창·위 HUD 막대는 없앴다. 플레이어는 이미 화면 "안"에 들어와 있다.
 //
 //   .game.blog
-//     .blog-head      머리 막대 (#222): 사이트 이름 · 메뉴 글자 · ☰ (기록 · 처음부터 다시)
+//     .blog-head      머리 막대 (#222): 사이트 이름 · 메뉴 글자 · ☰ (처음부터 다시)
 //     .blog-strip     좁은 화면(600px 이하)에서만: 옆줄을 접은 한 줄 (방문자 · 시간 · 조각)
 //     .blog-scroll    본문 + 옆줄 (여기만 스크롤된다)
 //       .post-body    글 머리(분류·날짜·제목) + .puzzle
 //         .puzzle     퍼즐이 mount 되는 곳. 단계 파일들이 .puzzle[data-puzzle] 을 전제로 하므로 바꾸지 않는다.
 //                     Elements 에서 찾기 쉽도록 DOM 에서 옆줄보다 앞에 둔다
 //       .reply        댓글란 = 정답 입력. 크롤러 경고는 여기 댓글로 달린다 (+ 화면 가장자리 붉게)
-//       .side         옆줄 (#eee): VISITOR · 머문 시간 · 인증 키 조각 · 비공개 글 목록 · 최근 메모(→ 기록 창)
+//       .side         옆줄 (#eee): VISITOR · 머문 시간 · 인증 키 조각 · 비공개 글 목록 · 최근 메모(→ 기록 창. 기록 창을 여는 곳은 여기 하나)
 //     .say            ctx.say 혼잣말: 블로그 위에 겹쳐 뜨는 짧은 자막
 //     .dlg            단계를 처음 시작할 때 시작 대사 · 도움말을 대사창으로 (ui/dialogue.js)
 //     (8단계)         입력칸 없음. 콘솔 fetch('/system/terminate') 를 감싸 결과를 받는다 (screens/terminate-fetch.js)
+//                     .game 에 .is-broken 이 붙어 블로그가 무너진 모습이 된다 (글 머리 깨짐 · 메뉴 사라짐 · 옆줄 일부 비움)
 //     크롤러 흔적    단계에 들어올 때 콘솔 로그, 통과 직후 고쳐 둔 퍼즐 화면 되돌리기 (content/crawler.js · 결정 4)
 //     .il             이야기 장면 (ui/interlude.js). 단계 통과 뒤 'after-N', 4단계 반전 'reveal' 등을 화면 전체에 덮어 튼다
 //
@@ -107,7 +108,6 @@ export function renderStage(root, { go }) {
         <div class="hud-menu">
           <button type="button" class="hud-menu-btn" data-menu aria-expanded="false" aria-haspopup="true">☰</button>
           <div class="hud-menu-list" data-menu-list hidden>
-            <button type="button" data-log-open></button>
             <button type="button" class="is-danger" data-reset></button>
           </div>
         </div>
@@ -139,7 +139,6 @@ export function renderStage(root, { go }) {
               </form>
               <p class="reply-tools">
                 <button type="button" class="reply-link" data-hint><span data-hint-label></span> <span class="reply-meta" data-hint-meta></span></button>
-                <button type="button" class="reply-link" data-log-open></button>
               </p>
             </section>
           </main>
@@ -147,7 +146,7 @@ export function renderStage(root, { go }) {
           <aside class="side">
             <div class="side-box">
               <p class="side-title" data-side-visitor></p>
-              <p>TODAY <b class="visit-me">${visitors.today}</b> &nbsp;/&nbsp; TOTAL ${visitors.total.toLocaleString('en-US')}</p>
+              <p class="side-visit-count">TODAY <b class="visit-me">${visitors.today}</b> &nbsp;/&nbsp; TOTAL ${visitors.total.toLocaleString('en-US')}</p>
               <p><span data-side-stay></span> <span class="timer" data-timer title="실제 경과 시간 + 도움말 감점"></span></p>
             </div>
             <div class="side-box">
@@ -186,9 +185,12 @@ export function renderStage(root, { go }) {
   // ── 고정 문구 ──
   $('[data-site]').textContent = SITE_NAME;
   $('[data-blog-menu]').replaceChildren(...Object.values(ARCHIVE.menu).map((m) => make('span', { textContent: m })));
-  $('[data-post-tag]').textContent = BLOG_UI.postTag;
-  $('[data-post-date]').textContent = BLOG_UI.postDate;
-  $('[data-post-locked]').textContent = BLOG_UI.locked;
+  // 8단계(콘솔 종료 요청)는 블로그가 무너진 화면이다: 글 머리가 깨지고 옆줄 일부가 비고 메뉴가 사라진다 (styles/base.css .is-broken)
+  const broken = stage.verify === 'terminate';
+  screen.classList.toggle('is-broken', broken);
+  $('[data-post-tag]').textContent = broken ? BLOG_UI.brokenTag : BLOG_UI.postTag;
+  $('[data-post-date]').textContent = broken ? BLOG_UI.brokenDate : BLOG_UI.postDates[stage.id - 1];
+  $('[data-post-locked]').textContent = broken ? BLOG_UI.brokenLocked : BLOG_UI.locked;
   $('[data-title]').textContent = stage.title;
   $('[data-post-count]').textContent = BLOG_UI.postCount(stage.id, TOTAL_STAGES);
   $('[data-reply-label]').textContent = BLOG_UI.replies;
