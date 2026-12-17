@@ -31,7 +31,7 @@ scripts/hash.mjs     정답 해시 생성: npm run hash -- "정답"
 scripts/encode-fragment.mjs  4·7단계 조각 인코딩: npm run encode -- "조각"
 scripts/selftest.mjs 코어 로직 점검: npm run selftest
 dev/test.html        로직 테스트용 임시 페이지 (npm run dev → /dev/test.html)
-docs/                기획 요약(spec) · 팀 계약(contracts)
+docs/                기획 요약(spec) · 팀 계약(contracts) · 단계 화면 구조(stage-screen)
 prompts/             팀원별 Claude Code 작업 프롬프트
 ```
 
