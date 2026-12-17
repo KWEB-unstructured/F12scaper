@@ -1,7 +1,7 @@
 // 담당: 정씨 · 시작 화면 (게임 제목, 시작 버튼, 윤리 안내, 크롬 권장)
 // 영화 타이틀처럼: 흐린 도서관 배경 위에 제목과 문구가 차례로 떠오른다. 이어지는 로그인·프롤로그와 같은 배경을 쓴다.
 // 문구는 src/content/story.js 의 START (형씨)
-import { ETHICS_NOTICE, START, FEEDBACK, SUPPORT } from '../content/story.js';
+import { ETHICS_NOTICE, START, FEEDBACK } from '../content/story.js';
 import { loadProgress } from '../core/state.js';
 import { openFeedbackDialog } from '../ui/feedback.js';
 import { createSupportButton } from '../ui/support.js';
@@ -23,7 +23,6 @@ export function renderStart(root, { go }) {
       </header>
 
       <div class="ts-main">
-        <p class="ts-kicker ts-in" data-kicker></p>
         <h1 class="ts-title ts-in" data-text="F12 이스케이프"><span class="ts-f12">F12</span> 이스케이프</h1>
         <p class="ts-tagline ts-in" data-tagline></p>
         <div class="ts-mission" data-mission></div>
@@ -45,7 +44,6 @@ export function renderStart(root, { go }) {
 
   $('[data-corner-left]').textContent = START.corner.left;
   $('[data-corner-right]').textContent = START.corner.right;
-  $('[data-kicker]').textContent = START.kicker;
   $('[data-tagline]').textContent = START.tagline;
   $('[data-mission]').append(...START.mission.map((text) => make('p', { className: 'ts-in', textContent: text })));
   $('[data-start]').textContent = START.startLabel;
@@ -59,7 +57,7 @@ export function renderStart(root, { go }) {
   $('[data-start]').addEventListener('click', () => go('intro'));
   $('[data-ranking]').addEventListener('click', () => go('ranking'));
 
-  // 아래 한 줄: 제작진 이야기 (만든 사람 · 후속작 응원 · 의견 보내기). 게임 버튼과 섞이지 않게 아래 안내문 위에 작은 글자로 둔다
+  // 아래 한 줄: 후속작 응원 · 의견 보내기. 게임 버튼과 섞이지 않게 아래 안내문 위에 작은 글자로 둔다
   const feedbackBtn = make('button', { type: 'button', className: 'link ts-link', textContent: FEEDBACK.openLabel });
   feedbackBtn.addEventListener('click', () =>
     openFeedbackDialog(document.body, { page: 'start', sessionId: loadProgress()?.sessionId ?? null }),
@@ -70,8 +68,6 @@ export function renderStart(root, { go }) {
     return el;
   };
   $('[data-credit]').append(
-    make('span', { textContent: SUPPORT.credit }),
-    dot(),
     createSupportButton({ className: 'link ts-link is-warm' }),
     dot(),
     feedbackBtn,

@@ -11,7 +11,6 @@ export const START = {
   /** 화면 위 양쪽 구석의 작은 상태 표시 */
   corner: { left: 'library-pc-07 · 오후 5:41', right: '연결 상태: 불안정' },
   /** 제목 위 한 줄. 사이트가 플레이어를 부르는 듯한 문구 */
-  kicker: `${SITE_NAME} — 누군가 당신의 접속을 기다리고 있습니다`,
   tagline: '본격 F12 창과 친해지기 게임',
   mission: [
     '도서관에서 과제를 하던 당신은 수상한 웹사이트에 갇힌다.',
@@ -146,7 +145,6 @@ export const CLEAR = {
  * url 을 바꾸면 그림도 다시 만든다 (QR 이 옛 링크를 가리키지 않게). TODO(형씨): 문구 다듬기
  */
 export const SUPPORT = {
-  credit: '학부생 셋이 4주 동안 만든 게임',
   openLabel: '후속작 응원하기',
   clearTitle: '제작진의 말',
   clearBody: [
