@@ -272,6 +272,10 @@ input:focus {
 .intro-screen {
   position: relative;
 }
+/* 시작 화면 글자·버튼은 75% 크기로 (배경은 그대로 화면 전체) */
+.title-screen > :not(.ts-backdrop) {
+  zoom: 0.75;
+}
 .ts-bg {
   position: absolute;
   inset: -24px;
@@ -350,11 +354,6 @@ input:focus {
     transform: translateY(10px);
     filter: blur(4px);
   }
-}
-.ts-kicker {
-  font-size: var(--fs-sm);
-  color: var(--unknown);
-  letter-spacing: 0.12em;
 }
 .ts-title {
   position: relative;
@@ -459,7 +458,6 @@ input:focus {
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  max-width: 760px;
   margin: 0 auto;
   font-family: var(--font-sans);
   font-size: 0.8rem;
@@ -1612,19 +1610,121 @@ button.primary.danger {
   }
 }
 
-/* 랭킹 화면 (임시, 다음에 다듬기) */
-table {
+/* 랭킹 화면: 클리어 화면과 같은 어두운 도서관 색(.clear-page 토큰) + 영수증과 같은 종이 순위표 */
+.rank-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 72px 24px 96px;
+}
+.rank-head h1 {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #f4ecdf;
+}
+.rank-mine {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--accent);
+}
+.rank-sheet {
+  padding: 32px 32px 24px;
+  background: #f7f3ea;
+  color: #2a2621;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+}
+.rank-sheet hr {
+  margin: 10px 0 4px;
+  border: 0;
+  border-top: 1px dashed #9a9286;
+}
+.rank-sheet-title {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.rank-sheet-sub {
+  text-align: center;
+  color: #6d665c;
+}
+.rank-status {
+  padding: 24px 0;
+  text-align: center;
+  color: #6d665c;
+}
+.rank-table {
   width: 100%;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
-td,
-th {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
+.rank-table th,
+.rank-table td {
+  padding: 8px 6px;
+  border-bottom: 1px dashed #cfc7b8;
   text-align: left;
 }
-tr.mine {
-  background: rgb(245 165 36 / 0.12);
+.rank-table th {
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #6d665c;
+}
+/* 순위 · 기록 · 힌트는 오른쪽 정렬 숫자, 닉네임만 왼쪽 */
+.rank-table :is(th, td):first-child {
+  width: 56px;
+}
+.rank-table :is(th, td):nth-child(n + 3) {
+  text-align: right;
+}
+.rank-table td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.rank-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.rank-table tr.is-top td:first-child {
+  font-weight: 700;
+  color: #a86a12;
+}
+.rank-table tr.mine td {
+  background: #f1dfb4;
+  font-weight: 700;
+}
+.rank-badge {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid #a86a12;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #a86a12;
+}
+.rank-actions {
+  display: flex;
+  justify-content: center;
+}
+@media (max-width: 600px) {
+  .rank-wrap {
+    padding: 40px 14px 64px;
+  }
+  .rank-head h1 {
+    font-size: 36px;
+  }
+  .rank-sheet {
+    padding: 24px 14px 16px;
+    font-size: 13px;
+  }
 }
 
 /* ───────── 10. 좁은 화면 ─────────
@@ -1823,7 +1923,7 @@ tr.mine {
    ui/support.js. 게임 화면을 가리지 않게 막대·떠 있는 상자 없이 화면 흐름 안에 둔다. 색은 게임의 앰버만 쓴다.
    클래스 이름에 sponsor·donate 를 쓰지 않는다 (광고 차단 목록이 자주 숨긴다). */
 
-/* 시작 화면: 윤리 안내 위의 작은 한 줄 (만든 사람 · 후속작 응원하기 · 의견 보내기) */
+/* 시작 화면: 윤리 안내 위의 작은 한 줄 (후속작 응원하기 · 의견 보내기) */
 .ts-credit {
   display: flex;
   flex-wrap: wrap;
