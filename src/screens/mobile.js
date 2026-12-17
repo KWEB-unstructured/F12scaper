@@ -1,4 +1,6 @@
-// 담당: 정씨 · 모바일 안내 (PC 접속 안내, 링크 복사)
+// 담당: 정씨 · 모바일 안내 (PC 접속 안내 한 줄)
+// 시작 화면과 같은 흐린 도서관 배경 위에 안내 한 줄만 둔다.
+import { BACKDROP } from './start.js';
 
 export function isMobileDevice() {
   const ua = navigator.userAgent;
@@ -8,14 +10,8 @@ export function isMobileDevice() {
 
 export function renderMobile(root) {
   root.innerHTML = `
-    <section class="screen mobile-screen">
-      <h1>PC에서 접속해 주세요</h1>
-      <p>이 게임은 브라우저 개발자 도구(F12)로 푸는 퍼즐이라 모바일에서는 플레이할 수 없습니다.</p>
-      <button type="button" class="primary" data-copy>링크 복사</button>
-      <p class="muted" data-copied hidden>복사했습니다. PC 브라우저에 붙여 넣어 주세요.</p>
+    ${BACKDROP}
+    <section class="mobile-screen">
+      <h1>PC에서 접속해주세요.</h1>
     </section>`;
-  root.querySelector('[data-copy]').addEventListener('click', async () => {
-    await navigator.clipboard.writeText(location.origin);
-    root.querySelector('[data-copied]').hidden = false;
-  });
 }

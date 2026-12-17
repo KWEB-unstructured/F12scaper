@@ -272,9 +272,9 @@ input:focus {
 .intro-screen {
   position: relative;
 }
-/* 시작 화면 글자·버튼은 75% 크기로 (배경은 그대로 화면 전체) */
+/* 시작 화면 글자·버튼은 80% 크기로 (배경은 그대로 화면 전체) */
 .title-screen > :not(.ts-backdrop) {
-  zoom: 0.75;
+  zoom: 0.8;
 }
 .ts-bg {
   position: absolute;
@@ -482,8 +482,9 @@ input:focus {
     opacity: 0;
   }
 }
-/* 흐린 도서관 배경(.ts-backdrop) 위에 뜨는 로그인 창 */
+/* 흐린 도서관 배경(.ts-backdrop) 위에 뜨는 로그인 창. 시작 화면과 같은 80% 크기 */
 .intro-screen {
+  zoom: 0.8;
   max-width: 560px;
   margin: 12vh auto 0;
   background: rgb(16 21 28 / 0.82);
@@ -502,6 +503,22 @@ input:focus {
 }
 .nick-form input {
   flex: 1 1 200px;
+}
+
+/* 모바일 안내: 흐린 도서관 배경 위 가운데에 한 줄 (screens/mobile.js) */
+.mobile-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  text-align: center;
+}
+.mobile-screen h1 {
+  font-size: 1.25rem;
+  color: #f4f6f8;
+  animation: ts-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 /* ───────── 8. 단계 화면 (퍼즐 내용은 stages.css) ─────────
