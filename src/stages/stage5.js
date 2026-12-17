@@ -1,7 +1,7 @@
 // 담당: 김씨 · Network
 // 퍼즐: "열람 요청" 버튼은 /api/stage5 를 부르고, 서버는 항상 403 으로 거절한다.
 // 화면에는 "거부됨"만 보인다. 열쇠는 응답 헤더(X-Archive-Key, 앞부분)와 응답 본문(key_tail, 뒷부분)에 나뉘어 있다 → api/stage5.js
-// 단서를 화면·콘솔에 절대 내보내지 않는다. 그래서 응답 본문은 읽지도 않고 res.ok 만 본다.
+// 단서를 화면·콘솔에 절대 내보내지 않는다. 본문은 받기만 하고 버리고, 화면 문구는 res.ok 로만 정한다.
 // 본게임(4~6) 구간이라 시작 대사에서는 어느 탭인지 알려 주지 않는다. 탭 이름은 힌트 2부터.
 
 /** @type {import('./types.js').Stage} */
@@ -50,7 +50,10 @@ export default {
       try {
         const res = await fetch('/api/stage5', { cache: 'no-store' });
         attempts += 1;
-        // 본문은 읽지 않는다. 단서가 화면·콘솔로 새지 않게.
+        // 본문은 끝까지 받기만 하고 버린다 (화면·콘솔에 내보내지 않는다).
+        // 페이지가 본문을 읽지 않으면 크롬이 본문을 보관하지 않아서, Network 탭 Response 에
+        // "Failed to load response data" 만 뜨고 key_tail 을 볼 수 없다.
+        await res.text().catch(() => {});
         text = res.ok ? '열람 승인' : `거부됨 (${attempts}회)`;
       } catch {
         text = '연결 실패. 다시 시도하세요.';
