@@ -6,7 +6,7 @@
 // - 저장(본 장면·남은 장면)은 여기서 하지 않는다. 부르는 쪽(screens/stage.js)이 scenes-state.js 로 한다
 import { createDialogue } from './dialogue.js';
 import { playLog } from './log-replay.js';
-import { renderMockScreen } from './mock-screen.js';
+import { renderMockScreen, renderMonitorScreen } from './mock-screen.js';
 
 const LEAVE_MS = 350;
 /** 서버가 꺼지는 연출 (화면이 가로줄로 접혔다 사라짐) 길이. interlude.css 의 il-crt-off 와 맞춘다 */
@@ -93,7 +93,10 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
       if (skipped || destroyed) break;
       el.dataset.backdrop = beat.backdrop ?? (beat.fx === 'shutdown' ? 'black' : el.dataset.backdrop ?? '');
       stage.replaceChildren();
-      if (beat.screen) stage.append(renderMockScreen(beat.screen));
+      // 도서관 배경 위의 모형 화면은 사진 속 모니터 자리에 맞춰 브라우저 모양으로 띄운다 (결말)
+      const onMonitor = Boolean(beat.screen) && el.dataset.backdrop === 'library';
+      stage.classList.toggle('is-on-monitor', onMonitor);
+      if (beat.screen) stage.append(onMonitor ? renderMonitorScreen(beat.screen) : renderMockScreen(beat.screen));
       if (beat.log) {
         const log = playLog(stage, beat.log);
         stopBeat = log.cancel;

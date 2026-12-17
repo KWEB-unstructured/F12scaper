@@ -262,3 +262,128 @@
     animation: none;
   }
 }
+
+/* ── 결말: 배경 사진 속 모니터에 뜬 화면 (ui/mock-screen.js 의 renderMonitorScreen) ──
+   막(.il)은 화면 전체(fixed, inset 0)이고 배경(::before)은 center / cover 로 깔리므로, prologue.css 의 .pl-world 와 같은
+   계산(vw·vh)으로 사진 크기를 구해 모니터 화면 자리에 겹친다. 막에는 안쪽 여백이 있어서 cqw·cqh 를 쓰면 어긋난다. 아래 비율·좌표는 prologue.css 의 --img-ratio · --monitor-* 와 맞춘다. */
+.il-stage.is-on-monitor {
+  --img-ratio: calc(1672 / 941);
+  --world-w: max(100vw, calc(100vh * var(--img-ratio)));
+  --world-h: max(100vh, calc(100vw / var(--img-ratio)));
+  --monitor-x: 29.25;
+  --monitor-y: 19.13;
+  --monitor-w: 44.74;
+  --monitor-h: 39.64;
+
+  position: absolute;
+  left: calc((100vw - var(--world-w)) / 2 + var(--world-w) * var(--monitor-x) / 100);
+  top: calc((100vh - var(--world-h)) / 2 + var(--world-h) * var(--monitor-y) / 100);
+  width: calc(var(--world-w) * var(--monitor-w) / 100);
+  height: calc(var(--world-h) * var(--monitor-h) / 100);
+  /* 글자 크기도 사진 크기에 맞춰 커지고 작아진다 (화면 너비 1920px 일 때 약 14px) */
+  font-size: calc(var(--world-w) * 0.0074);
+}
+.il-monitor {
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #eef1f4;
+  color: #1d2329;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+  /* 켜진 화면이 주변을 살짝 비추는 빛 (prologue.css 의 .pl-monitor 와 같은 느낌) */
+  box-shadow: 0 0 50px rgb(120 170 255 / 0.22);
+  animation: il-monitor-on 0.6s ease-out;
+}
+@keyframes il-monitor-on {
+  from {
+    opacity: 0;
+    filter: brightness(2.5);
+  }
+}
+/* 주소창: prologue.css 의 px 여백을 글자 크기 기준으로 (모니터가 커도 비율이 맞게) */
+.il-monitor .pl-chrome {
+  gap: 0.8em;
+  padding: 0.45em 0.9em;
+  font-size: 0.85em;
+}
+.il-monitor .pl-url {
+  padding: 0.1em 0.9em;
+  border-radius: 1em;
+}
+/* "사이트에 연결할 수 없음" 오류 페이지 */
+.il-neterr {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(36em, 82%);
+  margin: 0 auto;
+  padding: 9% 0 6%;
+  font-family: var(--font-sans);
+}
+/* 오류 아이콘: 귀퉁이가 접힌 문서에 찡그린 얼굴 */
+.il-neterr-icon {
+  position: relative;
+  width: 2.6em;
+  height: 3.2em;
+  margin-bottom: 1.6em;
+  border: 0.18em solid #8a939c;
+  border-radius: 0.2em;
+  background: linear-gradient(225deg, #eef1f4 0.55em, transparent 0.55em);
+}
+.il-neterr-icon::before {
+  /* 두 눈 */
+  content: '';
+  position: absolute;
+  top: 1.05em;
+  left: 0.55em;
+  width: 0.3em;
+  height: 0.3em;
+  border-radius: 50%;
+  background: #8a939c;
+  box-shadow: 0.9em 0 #8a939c;
+}
+.il-neterr-icon::after {
+  /* 찡그린 입 */
+  content: '';
+  position: absolute;
+  top: 1.85em;
+  left: 0.6em;
+  width: 1em;
+  height: 0.5em;
+  border: 0.16em solid #8a939c;
+  border-bottom: 0;
+  border-radius: 0.6em 0.6em 0 0;
+}
+.il-neterr h2 {
+  margin: 0 0 0.8em;
+  font-size: 1.7em;
+  font-weight: 500;
+  color: #202124;
+}
+.il-neterr p {
+  margin: 0 0 0.4em;
+  color: #4a5562;
+}
+.il-neterr p.il-neterr-code {
+  margin-top: 1.2em;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  letter-spacing: 0.02em;
+  color: #7a8490;
+}
+.il-neterr-btn {
+  align-self: flex-end;
+  margin-top: 2em;
+  padding: 0.45em 1.4em;
+  border-radius: 999px;
+  background: #2b6cb0;
+  color: #fff;
+  font-size: 0.9em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .il-monitor {
+    animation: none;
+  }
+}
