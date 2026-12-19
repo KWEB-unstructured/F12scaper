@@ -21,6 +21,7 @@ import { loadPrologue, savePrologue, clearPrologue } from './prologue-state.js';
 import { startSession } from '../core/api.js';
 import { createProgress } from '../core/state.js';
 import { sfx, canPlay } from '../ui/sound.js';
+import { setMusic } from '../ui/music.js';
 
 /** prologue.css 의 transition 시간과 맞춘다 */
 const ZOOM_MS = 1400;
@@ -66,6 +67,7 @@ export function renderPrologue(root, { go }) {
   const section = $('.prologue');
   const screen = $('[data-screen]');
   const dialogue = createDialogue(section);
+  setMusic(null); // 프롤로그는 음악 없이 도서관 팬 소리만 (현실감)
 
   // ── 화면을 떠나면 모든 타이머·리스너를 정리한다 ──
   let alive = true;

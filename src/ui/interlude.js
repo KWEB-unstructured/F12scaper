@@ -8,6 +8,7 @@ import { createDialogue } from './dialogue.js';
 import { playLog } from './log-replay.js';
 import { renderMockScreen, renderMonitorScreen } from './mock-screen.js';
 import { sfx } from './sound.js';
+import { duckMusic } from './music.js';
 
 const LEAVE_MS = 350;
 /** 서버가 꺼지는 연출 (화면이 가로줄로 접혔다 사라짐) 길이. interlude.css 의 il-crt-off 와 맞춘다 */
@@ -32,6 +33,7 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
     <button type="button" class="il-skip" data-skip>장면 건너뛰기 ≫</button>`;
   parent.append(el);
   sfx('scene');
+  duckMusic(true); // 대사에 집중하도록 배경음악을 낮춘다
   const stage = el.querySelector('[data-stage]');
   const dialogue = createDialogue(el, { nameOf });
 
@@ -129,6 +131,7 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
   };
 
   function cleanup() {
+    duckMusic(false);
     document.removeEventListener('keydown', onKey);
     dialogue.destroy();
     el.remove();

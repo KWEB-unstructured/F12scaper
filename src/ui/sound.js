@@ -29,8 +29,32 @@ function audio() {
     const data = noiseBuf.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended') ctx.resume().then(fireReady);
+  else fireReady();
   return ctx;
+}
+
+/** 오디오가 깨어나면(첫 클릭 등) 부를 함수들. 배경음악(ui/music.js)이 막혀 있던 음악을 이때 튼다 */
+const readyFns = new Set();
+let readyFired = false;
+function fireReady() {
+  if (readyFired || ctx?.state !== 'running') return;
+  readyFired = true;
+  readyFns.forEach((fn) => fn());
+}
+/** @param {() => void} fn */
+export function onAudioReady(fn) {
+  readyFns.add(fn);
+  if (readyFired) fn();
+}
+
+/**
+ * 배경음악이 쓰는 재료 (오디오가 깨어 있을 때만). 소리 끔은 master 에서 처리되므로 음악 쪽은 신경 쓰지 않는다.
+ * @returns {{ c: AudioContext, out: GainNode, noise: AudioBuffer } | null}
+ */
+export function audioParts() {
+  if (!ctx || ctx.state !== 'running' || !master || !noiseBuf) return null;
+  return { c: ctx, out: master, noise: noiseBuf };
 }
 
 // 첫 사용자 입력에서 오디오를 깨운다 (새로고침으로 프롤로그 중간에 들어온 경우도 포함)
@@ -298,10 +322,23 @@ const SOUNDS = {
     src.stop(t + 0.7);
     crackle(c, { dur: 0.6, vol: 0.2, density: 25 });
   },
-  /** 8단계 무너진 블로그에 들어올 때: 전기가 튀며 지직거림 */
-  broken: (c) => {
-    tone(c, { type: 'square', f0: 55, f1: 40, dur: 0.8, vol: 0.12 });
-    crackle(c, { dur: 0.9, vol: 0.3, density: 35 });
+  /* 8단계 무너진 블로그 (screens/stage.js wreckBlog): 세 번에 걸쳐 무너진다 */
+  /** ① 이미지 깨짐: 짧은 "틱" + 화면 흔들림에 맞춘 지지직 */
+  wreckImg: (c) => {
+    tone(c, { type: 'square', f0: 2200, dur: 0.025, vol: 0.06 });
+    noise(c, { dur: 0.03, vol: 0.15, band: 3500, q: 2 });
+    crackle(c, { dur: 0.45, vol: 0.25, density: 45 });
+  },
+  /** ② 서버 죽음(DB 오류): 낮게 "뚝" + 지지직 */
+  wreckDb: (c) => {
+    tone(c, { type: 'sine', f0: 130, f1: 45, dur: 0.25, vol: 0.3 });
+    noise(c, { dur: 0.06, vol: 0.2, band: 600, q: 0.7 });
+    crackle(c, { dur: 0.45, vol: 0.25, density: 45 });
+  },
+  /** ③ 한글 깨짐: 글자가 깨지는 지직지직 */
+  wreckText: (c) => {
+    crackle(c, { dur: 0.5, vol: 0.3, density: 50 });
+    for (let k = 0; k < 4; k++) tone(c, { type: 'square', f0: 600 + Math.random() * 1400, dur: 0.03, vol: 0.04, at: k * 0.11 });
   },
   /** 이야기 장면이 시작될 때: 화면이 어두워지며 낮게 "둥" 한 번 (부풀지 않고 바로 사라진다) */
   scene: (c) => {

@@ -1929,67 +1929,113 @@ button.primary.danger {
   }
 }
 
-/* ── 8단계: 무너진 블로그 (screens/stage.js 가 .game 에 .is-broken 을 붙인다) ──
-   들어올 때 본문이 한 번 지직거리고, 메뉴가 사라지고, 글 머리·방문자 수·글 목록이 깨진다.
-   머문 시간·조각·최근 메모는 그대로 둔다 (기록과 진행 상황은 끝까지 볼 수 있어야 한다).
-   글 안의 "서버 점검 중" 화면과 개발자 글 조각은 stages.css 의 8단계 구역 */
-.is-broken .blog-head {
-  background: #1d1414;
+/* ── 8단계: 무너진 블로그 (screens/stage.js wreckBlog 가 .game.is-broken 에 단계별로 붙인다) ──
+   실제 웹사이트가 무너지는 모습: 이미지 깨짐(.wreck-img) → DB 오류(.db-error) → 한글 깨짐(글자 자체를 바꾼다). 그 상태로 8단계를 푼다.
+   퍼즐(.puzzle)과 대사창·기록 창은 건드리지 않는다 (8단계 규칙은 화면에 보이는 모양에 기대고 있다).
+   머문 시간·조각·최근 메모·기록·도움말 버튼은 그대로 읽힌다.
+   글 안의 개발자 글 조각은 stages.css 의 8단계 구역 */
+
+/* 옆줄 맨 위 프로필 사진. 처음엔 프롤로그 블로그처럼 회색 동그라미, 깨지면 엑박 + profile.jpg */
+.side-avatar {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin-bottom: var(--space-4);
+  border-radius: 50%;
+  background: #ddd;
+  color: #555;
+  font-size: 13px;
 }
-.is-broken .blog-menu {
-  visibility: hidden;
+.wreck-img .side-avatar {
+  border-radius: 0;
+  background: none;
 }
-.is-broken .blog-name {
-  color: #c9302c;
-  animation: broken-flicker 5s steps(1) infinite;
+
+/* 한 단계씩 깨질 때마다 화면 전체가 지지직 흔들린다 (stage.js 가 .wreck-jolt 를 잠깐 붙였다 뗀다) */
+.game.wreck-jolt {
+  animation: wreck-jolt 0.5s steps(1) both;
 }
-@keyframes broken-flicker {
-  0%,
+.game.wreck-jolt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background:
+    linear-gradient(transparent 0 30%, rgb(255 255 255 / 0.55) 30% 33%, transparent 33% 61%, rgb(0 0 0 / 0.35) 61% 62.5%, transparent 62.5%),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 3px);
+  mix-blend-mode: difference;
+  animation: wreck-noise 0.5s steps(1) both;
+}
+@keyframes wreck-jolt {
+  0% {
+    transform: translate(-7px, 2px) skewX(3deg);
+    filter: hue-rotate(-60deg) saturate(3) contrast(1.5);
+  }
+  15% {
+    transform: translate(6px, -3px);
+    filter: brightness(1.7) saturate(0);
+  }
+  30% {
+    transform: translate(-3px, 4px) skewX(-4deg);
+    filter: invert(1);
+  }
+  45% {
+    transform: translate(8px, 0);
+    filter: hue-rotate(90deg) saturate(4);
+  }
+  60% {
+    transform: translate(-5px, -2px);
+    filter: contrast(2) brightness(0.7);
+  }
+  75% {
+    transform: translate(2px, 1px) skewX(1deg);
+    filter: none;
+  }
   100% {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes wreck-noise {
+  0% {
+    background-position: 0 0, 0 0;
     opacity: 1;
   }
-  91% {
-    opacity: 0.2;
+  20% {
+    background-position: 0 -260px, 0 1px;
   }
-  93% {
+  40% {
+    background-position: 0 180px, 0 2px;
+    opacity: 0.6;
+  }
+  60% {
+    background-position: 0 -90px, 0 0;
     opacity: 1;
   }
-  95% {
+  80% {
+    background-position: 0 320px, 0 1px;
     opacity: 0.4;
   }
-}
-.is-broken .blog-cols {
-  animation: puzzle-revert 0.8s steps(2) both;
-}
-.is-broken .post-meta,
-.is-broken .post-count {
-  font-family: var(--font-mono);
-  color: #bbb;
-}
-.is-broken .side {
-  background: #e2e2e2;
-}
-.is-broken .side-visit-count {
-  font-size: 0;
-}
-.is-broken .side-visit-count::after {
-  content: 'TODAY ?? / TOTAL ????';
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: #aaa;
-}
-.is-broken .side-posts li {
-  display: none;
-}
-.is-broken .side-posts::after {
-  content: '글 목록을 불러오지 못했습니다.';
-  color: #aaa;
+  100% {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .is-broken .blog-name,
-  .is-broken .blog-cols {
+  .game.wreck-jolt,
+  .game.wreck-jolt::after {
     animation: none;
   }
+  .game.wreck-jolt::after {
+    display: none;
+  }
+}
+
+/* DB 가 죽은 자리 (방문자 수 · 비공개 글 목록) */
+.db-error {
+  margin: 0;
+  font: 700 14px/1.5 'Times New Roman', Batang, serif;
+  color: #222;
 }
 
 /* ───────── 후속작 응원 (시작 화면 아래 한 줄 · 클리어 화면 제작진의 말 · QR 창) ─────────

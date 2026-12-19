@@ -6,6 +6,7 @@ import { loadProgress } from '../core/state.js';
 import { openFeedbackDialog } from '../ui/feedback.js';
 import { createSupportButton } from '../ui/support.js';
 import { isMuted, setMuted, soundIcon } from '../ui/sound.js';
+import { setMusic } from '../ui/music.js';
 
 /** 로그인 화면과 같이 쓰는 배경 (흐린 도서관 + 가장자리 어둡게 + 주사선) */
 export const BACKDROP = `
@@ -45,6 +46,7 @@ export function renderStart(root, { go }) {
 
   const $ = (sel) => root.querySelector(sel);
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
+  setMusic('title'); // 로그인 화면까지 이어진다
 
   $('[data-corner-left]').textContent = START.corner.left;
   $('[data-corner-right]').textContent = START.corner.right;

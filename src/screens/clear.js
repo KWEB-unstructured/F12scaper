@@ -12,6 +12,7 @@ import { loadProgress, resetProgress } from '../core/state.js';
 import { clearScenes, loadScenes, beginScene, endScene } from './scenes-state.js';
 import { playInterlude } from '../ui/interlude.js';
 import { sfx } from '../ui/sound.js';
+import { setMusic } from '../ui/music.js';
 import { INTERLUDES } from '../content/interludes.js';
 import { speakerName } from '../content/characters.js';
 import { totalHintsUsed, penaltyMs } from '../core/game.js';
@@ -47,6 +48,7 @@ export function renderClear(root, { go }) {
   const ending = INTERLUDES.ending;
   if (ending?.length && !loadScenes().seen.includes('ending')) {
     beginScene('ending');
+    setMusic(null); // 결말은 서버가 꺼지며 정적으로
     // 결말은 4단계 반전 뒤라 진짜 이름을 쓴다
     const scene = playInterlude(root, ending, { nameOf: (key) => speakerName(key, true) });
     let left = false;
@@ -221,6 +223,7 @@ export function renderClear(root, { go }) {
     shareTimer = setTimeout(() => (share.textContent = CLEAR.share), 2000);
   });
 
+  setMusic('warm');
   // 결말 바로 뒤: 영수증이 위에서부터 한 줄씩 인쇄되어 나온다 (base.css .receipt.is-printing, 소리와 박자를 맞춤)
   if (justEnded) {
     justEnded = false;
