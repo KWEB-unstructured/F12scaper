@@ -3,6 +3,7 @@
 // 클래스 이름은 opinion-* (feedback·sponsor 같은 단어는 광고·방해 요소 차단 목록이 숨길 수 있다)
 import { FEEDBACK } from '../content/story.js';
 import { sendFeedback } from '../core/api.js';
+import { sfx } from './sound.js';
 
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 
@@ -69,6 +70,7 @@ export function createFeedbackForm({ page, sessionId = null, onDone }) {
     try {
       await sendFeedback({ message, rating, page, sessionId, website: trap.value });
       form.replaceChildren(make('p', { className: 'opinion-done', textContent: FEEDBACK.done }));
+      sfx('sent');
       onDone?.();
     } catch (err) {
       status.textContent = err.status === 429 ? FEEDBACK.tooMany : FEEDBACK.failed;

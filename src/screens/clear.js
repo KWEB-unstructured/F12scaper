@@ -11,6 +11,7 @@
 import { loadProgress, resetProgress } from '../core/state.js';
 import { clearScenes, loadScenes, beginScene, endScene } from './scenes-state.js';
 import { playInterlude } from '../ui/interlude.js';
+import { sfx } from '../ui/sound.js';
 import { INTERLUDES } from '../content/interludes.js';
 import { speakerName } from '../content/characters.js';
 import { totalHintsUsed, penaltyMs } from '../core/game.js';
@@ -36,6 +37,9 @@ const shortTool = (tool) => tool.replace(/\s*\([^)]*\)/g, '').replace(' — ', '
 /** "[JavaScript] 디버그용 함수 정리" → "디버그용 함수 정리" (영수증 한 줄에 들어가게 머리표를 뺀다) */
 const shortTitle = (title) => title.replace(/^\[[^\]]*\]\s*/, '');
 
+/** 결말 장면이 막 끝났는지 (그때만 영수증 출력 소리를 낸다. 랭킹에서 돌아올 때는 조용히) */
+let justEnded = false;
+
 export function renderClear(root, { go }) {
   const p = loadProgress();
   if (!p?.result) return go('start');
@@ -49,6 +53,7 @@ export function renderClear(root, { go }) {
     scene.done.then(() => {
       if (left) return;
       endScene('ending');
+      justEnded = true;
       renderClear(root, { go });
     });
     return () => {
@@ -211,9 +216,17 @@ export function renderClear(root, { go }) {
       }
     }
     share.textContent = label;
+    if (label === CLEAR.shared) sfx('copied');
     clearTimeout(shareTimer);
     shareTimer = setTimeout(() => (share.textContent = CLEAR.share), 2000);
   });
+
+  // 결말 바로 뒤: 영수증이 위에서부터 한 줄씩 인쇄되어 나온다 (base.css .receipt.is-printing, 소리와 박자를 맞춤)
+  if (justEnded) {
+    justEnded = false;
+    $('[data-receipt]').classList.add('is-printing');
+    sfx('print');
+  }
 
   return () => clearTimeout(shareTimer);
 }

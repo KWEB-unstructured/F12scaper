@@ -5,6 +5,7 @@ import { ETHICS_NOTICE, START, FEEDBACK } from '../content/story.js';
 import { loadProgress } from '../core/state.js';
 import { openFeedbackDialog } from '../ui/feedback.js';
 import { createSupportButton } from '../ui/support.js';
+import { isMuted, setMuted, soundIcon } from '../ui/sound.js';
 
 /** 로그인 화면과 같이 쓰는 배경 (흐린 도서관 + 가장자리 어둡게 + 주사선) */
 export const BACKDROP = `
@@ -19,7 +20,10 @@ export function renderStart(root, { go }) {
       ${BACKDROP}
       <header class="ts-corner">
         <span data-corner-left></span>
-        <span class="ts-status" data-corner-right></span>
+        <span class="ts-corner-right">
+          <span class="ts-status" data-corner-right></span>
+          <button type="button" class="ts-sound" data-sound aria-pressed="false"></button>
+        </span>
       </header>
 
       <div class="ts-main">
@@ -56,6 +60,21 @@ export function renderStart(root, { go }) {
 
   $('[data-start]').addEventListener('click', () => go('intro'));
   $('[data-ranking]').addEventListener('click', () => go('ranking'));
+
+  // 소리 켬/끔 (기본 켬). 저장해 두고 다음 접속에도 유지한다. 아이콘: 스피커 + 음파 / 스피커 + X
+  const soundBtn = $('[data-sound]');
+  const showSound = () => {
+    const off = isMuted();
+    soundBtn.innerHTML = soundIcon(off);
+    soundBtn.setAttribute('aria-pressed', String(off));
+    soundBtn.setAttribute('aria-label', off ? '소리 꺼짐 (누르면 켜기)' : '소리 켜짐 (누르면 끄기)');
+    soundBtn.title = off ? '소리 켜기' : '소리 끄기';
+  };
+  showSound();
+  soundBtn.addEventListener('click', () => {
+    setMuted(!isMuted());
+    showSound();
+  });
 
   // 아래 한 줄: 후속작 응원 · 의견 보내기. 게임 버튼과 섞이지 않게 아래 안내문 위에 작은 글자로 둔다
   const feedbackBtn = make('button', { type: 'button', className: 'link ts-link', textContent: FEEDBACK.openLabel });

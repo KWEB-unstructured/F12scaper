@@ -115,6 +115,22 @@
   color: var(--ok);
   animation: blink 0.9s steps(1) infinite;
 }
+/* 말하다 끊기는 줄 (결말의 크롤러): 마지막 글자에서 빨갛게 번쩍하고, 커서도 함께 사라진다 */
+.il-log-lines li.is-cut {
+  animation: il-cut-flash 0.4s ease-out;
+}
+.il-log-lines li.is-cut.no-flash {
+  animation: none;
+}
+.il-log:not(.is-done) .il-log-lines li.is-cut:last-child::after {
+  display: none;
+}
+@keyframes il-cut-flash {
+  0% {
+    background: rgb(255 60 60 / 0.55);
+    color: #fff;
+  }
+}
 @keyframes il-line {
   from {
     opacity: 0;
@@ -185,6 +201,7 @@
 @media (prefers-reduced-motion: reduce) {
   .il,
   .il-log-lines li,
+  .il-log-lines li.is-cut,
   .il-window,
   .il-continue,
   .il-log:not(.is-done) .il-log-lines li:last-child::after {

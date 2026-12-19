@@ -325,6 +325,31 @@ input:focus {
   color: var(--muted);
   letter-spacing: 0.04em;
 }
+.ts-corner-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* 소리 켬/끔: 스피커 아이콘 버튼 */
+.ts-sound {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.ts-sound:hover {
+  color: var(--fg);
+}
+.ts-sound[aria-pressed='true'] {
+  opacity: 0.6;
+}
 .ts-status::before {
   content: '● ';
   color: var(--danger);
@@ -629,6 +654,11 @@ input:focus {
 }
 .hud-menu-list button:hover {
   background: #f5f5f5;
+}
+.hud-menu-list .hud-sound {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 .hud-menu-list button.is-danger {
   color: var(--danger);
@@ -1408,6 +1438,32 @@ button.primary.danger {
   line-height: 1.7;
   box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
   transform: rotate(-1.2deg);
+}
+/* 결말 바로 뒤: 위에서부터 한 줄씩 인쇄되어 나오고(26칸), 다 나오면 종이를 뜯듯 살짝 툭 내려온다.
+   박자는 ui/sound.js 의 print 소리와 맞춘다 */
+.receipt.is-printing {
+  animation:
+    receipt-print 1.3s steps(26, end) both,
+    receipt-tear 0.18s ease-out 1.45s;
+}
+/* 위·옆·아래를 바깥으로 넉넉히 잡아 둬서 그림자가 잘리지 않게 한다 */
+@keyframes receipt-print {
+  from {
+    clip-path: inset(-60px -60px 100% -60px);
+  }
+  to {
+    clip-path: inset(-60px -60px -80px -60px);
+  }
+}
+@keyframes receipt-tear {
+  50% {
+    transform: rotate(-1.2deg) translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt.is-printing {
+    animation: none;
+  }
 }
 .receipt hr {
   margin: 10px 0;

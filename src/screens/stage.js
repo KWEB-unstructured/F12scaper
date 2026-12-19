@@ -50,6 +50,7 @@ import { isRevealed, clearScenes, loadScenes, beginScene, endScene, markRevealed
 import { installTerminateFetch } from './terminate-fetch.js';
 import { REVERT_STAGES, revertLog, tracesUpTo } from '../content/crawler.js';
 import { printCrawler } from '../ui/console-log.js';
+import { sfx, isMuted, setMuted, soundIcon } from '../ui/sound.js';
 
 /** 모을 수 있는 인증 키 조각 수 (1~7단계에서 하나씩, 8단계는 조합) */
 const TOTAL_PIECES = TOTAL_STAGES - 1;
@@ -108,6 +109,7 @@ export function renderStage(root, { go }) {
         <div class="hud-menu">
           <button type="button" class="hud-menu-btn" data-menu aria-expanded="false" aria-haspopup="true">☰</button>
           <div class="hud-menu-list" data-menu-list hidden>
+            <button type="button" class="hud-sound" data-sound aria-pressed="false"></button>
             <button type="button" class="is-danger" data-reset></button>
           </div>
         </div>
@@ -188,6 +190,7 @@ export function renderStage(root, { go }) {
   // 8단계(콘솔 종료 요청)는 블로그가 무너진 화면이다: 글 머리가 깨지고 옆줄 일부가 비고 메뉴가 사라진다 (styles/base.css .is-broken)
   const broken = stage.verify === 'terminate';
   screen.classList.toggle('is-broken', broken);
+  if (broken) sfx('broken');
   $('[data-post-tag]').textContent = broken ? BLOG_UI.brokenTag : BLOG_UI.postTag;
   $('[data-post-date]').textContent = broken ? BLOG_UI.brokenDate : BLOG_UI.postDates[stage.id - 1];
   $('[data-post-locked]').textContent = broken ? BLOG_UI.brokenLocked : BLOG_UI.locked;
@@ -294,6 +297,7 @@ export function renderStage(root, { go }) {
     edge.classList.remove('is-on');
     void edge.offsetWidth;
     edge.classList.add('is-on');
+    sfx('wrong');
     pushMemo({ kind: 'crawler', label: nameOf('crawler'), text: title ? `${title}. ${text}` : text });
   };
 
@@ -378,6 +382,7 @@ export function renderStage(root, { go }) {
       fx.hidden = false;
       $('[data-edge]').classList.remove('is-on');
       $('[data-edge]').classList.add('is-grant');
+      sfx('grant');
 
       let done = false;
       const finish = () => {
@@ -393,6 +398,7 @@ export function renderStage(root, { go }) {
           pips.querySelectorAll('i').forEach((pip, i) => {
             if (i >= from && i < to) pip.classList.add('on', 'new');
           });
+          if (to > from) sfx('piece');
           count.textContent = `${to}/${TOTAL_PIECES}`;
         }, PIECE_AT_MS),
       );
@@ -427,6 +433,7 @@ export function renderStage(root, { go }) {
     form.answer.disabled = true;
     hintBtn.disabled = true;
     puzzle.classList.add('is-reverting');
+    sfx('rewind');
     await wait(REVERT_GLITCH_MS);
     puzzle.innerHTML = puzzleSnapshot;
     printCrawler([revertLog(stage.id)]);
@@ -562,6 +569,18 @@ export function renderStage(root, { go }) {
     if (!e.target.closest('.hud-menu')) setMenu(false);
   };
   document.addEventListener('click', onDocClick);
+  // 소리 켬/끔 (시작 화면 버튼과 같은 설정을 쓴다)
+  const soundBtn = $('[data-sound]');
+  const showSound = () => {
+    const off = isMuted();
+    soundBtn.innerHTML = `${soundIcon(off)}<span>${off ? '소리 켜기' : '소리 끄기'}</span>`;
+    soundBtn.setAttribute('aria-pressed', String(off));
+  };
+  showSound();
+  soundBtn.addEventListener('click', () => {
+    setMuted(!isMuted());
+    showSound();
+  });
   $('[data-reset]').addEventListener('click', async () => {
     setMenu(false);
     const ok = await confirmModal(screen, {
