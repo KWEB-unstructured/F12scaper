@@ -220,22 +220,7 @@
 }
 
 /* ── 8단계 (김씨): 무너진 블로그의 글 본문 ──
-   "서버 점검 중" 화면 아래로 개발자의 글 조각(.scrap)만 남아 있다. 블로그 전체 연출은 base.css 의 .is-broken */
-.crash {
-  margin-bottom: var(--space-5);
-  padding: var(--space-4);
-  border: 1px solid #e4b9b9;
-  background: #fbefef;
-}
-.crash-code {
-  font-size: var(--fs-lg);
-  font-weight: 700;
-  color: var(--danger);
-}
-.crash-sub {
-  font-size: var(--fs-sm);
-  color: var(--muted);
-}
+   무너진 블로그에 개발자의 글 조각(.scrap)만 남아 있다. 블로그 틀이 무너지는 연출은 base.css 의 .is-broken */
 .scrap {
   max-width: 600px;
   margin-bottom: var(--space-4);

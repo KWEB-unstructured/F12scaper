@@ -7,6 +7,8 @@
 import { createDialogue } from './dialogue.js';
 import { playLog } from './log-replay.js';
 import { renderMockScreen, renderMonitorScreen } from './mock-screen.js';
+import { sfx } from './sound.js';
+import { duckMusic } from './music.js';
 
 const LEAVE_MS = 350;
 /** 서버가 꺼지는 연출 (화면이 가로줄로 접혔다 사라짐) 길이. interlude.css 의 il-crt-off 와 맞춘다 */
@@ -30,6 +32,8 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
     <p class="il-continue" data-continue hidden>클릭해서 계속 ▼</p>
     <button type="button" class="il-skip" data-skip>장면 건너뛰기 ≫</button>`;
   parent.append(el);
+  sfx('scene');
+  duckMusic(true); // 대사에 집중하도록 배경음악을 낮춘다
   const stage = el.querySelector('[data-stage]');
   const dialogue = createDialogue(el, { nameOf });
 
@@ -76,6 +80,7 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
   const shutdown = () =>
     new Promise((resolve) => {
       el.classList.add('is-off');
+      sfx('shutdown');
       const timer = setTimeout(end, SHUTDOWN_MS);
       function end() {
         clearTimeout(timer);
@@ -88,15 +93,24 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
   const run = async () => {
     for (const beat of beats) {
       if (skipped || destroyed) break;
-      if (beat.reveal) onReveal?.();
+      if (beat.reveal) {
+        onReveal?.();
+        sfx('reveal');
+      }
       if (beat.fx === 'shutdown') await shutdown();
       if (skipped || destroyed) break;
+      const before = el.dataset.backdrop;
       el.dataset.backdrop = beat.backdrop ?? (beat.fx === 'shutdown' ? 'black' : el.dataset.backdrop ?? '');
+      // 결말: 검은 화면에서 도서관으로 깨어나는 순간
+      if (el.dataset.backdrop === 'library' && before !== 'library') sfx('wake');
       stage.replaceChildren();
       // 도서관 배경 위의 모형 화면은 사진 속 모니터 자리에 맞춰 브라우저 모양으로 띄운다 (결말)
       const onMonitor = Boolean(beat.screen) && el.dataset.backdrop === 'library';
       stage.classList.toggle('is-on-monitor', onMonitor);
-      if (beat.screen) stage.append(onMonitor ? renderMonitorScreen(beat.screen) : renderMockScreen(beat.screen));
+      if (beat.screen) {
+        stage.append(onMonitor ? renderMonitorScreen(beat.screen) : renderMockScreen(beat.screen));
+        sfx('screenOn');
+      }
       if (beat.log) {
         const log = playLog(stage, beat.log);
         stopBeat = log.cancel;
@@ -117,6 +131,7 @@ export function playInterlude(parent, beats, { nameOf, onReveal } = {}) {
   };
 
   function cleanup() {
+    duckMusic(false);
     document.removeEventListener('keydown', onKey);
     dialogue.destroy();
     el.remove();

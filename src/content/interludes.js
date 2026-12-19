@@ -20,6 +20,7 @@
  * @property {string} [at]        줄 앞에 흐리게 붙는 시각 (예: '2016-11-24 23:59')
  * @property {import('./characters.js').SpeakerKey} [speaker]  글자색 (없으면 흐린 회색 · crawler 빨강 · developer 파랑)
  * @property {number} [delay]     이 줄이 찍힌 뒤 다음 줄까지 (ms, 기본 700)
+ * @property {boolean} [cut]      말하다 끊기는 줄: 한 글자씩 점점 빨라지고 깨지며 찍히다가 마지막 글자에서 뚝 끊긴다 (결말의 크롤러)
  */
 /**
  * 장면 조각. log·screen 중 하나를 화면 가운데에 띄우고(없으면 어두운 바탕만), lines 대사를 그 위 대사창으로 재생한다.
@@ -104,7 +105,7 @@ export const INTERLUDES = {
         lines: [
           { text: '종료 키 확인' },
           { text: '아카이브 서버를 종료합니다' },
-          { text: '[crawler] 종료 거부 · 종료 거부 · 종', speaker: 'crawler', delay: 500 },
+          { text: '[crawler] 종료 거부 · 종료 거부 · 종', speaker: 'crawler', delay: 1300, cut: true },
           { text: '연결된 세션 2개 해제', speaker: 'developer', delay: 1000 },
         ],
       },

@@ -14,7 +14,7 @@
 //     .say            ctx.say 혼잣말: 블로그 위에 겹쳐 뜨는 짧은 자막
 //     .dlg            단계를 처음 시작할 때 시작 대사 · 도움말을 대사창으로 (ui/dialogue.js)
 //     (8단계)         입력칸 없음. 콘솔 fetch('/system/terminate') 를 감싸 결과를 받는다 (screens/terminate-fetch.js)
-//                     .game 에 .is-broken 이 붙어 블로그가 무너진 모습이 된다 (글 머리 깨짐 · 메뉴 사라짐 · 옆줄 일부 비움)
+//                     .game 에 .is-broken 이 붙고, 블로그 틀이 이미지 깨짐 → DB 오류 → 한글 깨짐 순으로 무너진다 (wreckBlog)
 //     크롤러 흔적    단계에 들어올 때 콘솔 로그, 통과 직후 고쳐 둔 퍼즐 화면 되돌리기 (content/crawler.js · 결정 4)
 //     .il             이야기 장면 (ui/interlude.js). 단계 통과 뒤 'after-N', 4단계 반전 'reveal' 등을 화면 전체에 덮어 튼다
 //
@@ -50,6 +50,8 @@ import { isRevealed, clearScenes, loadScenes, beginScene, endScene, markRevealed
 import { installTerminateFetch } from './terminate-fetch.js';
 import { REVERT_STAGES, revertLog, tracesUpTo } from '../content/crawler.js';
 import { printCrawler } from '../ui/console-log.js';
+import { sfx, isMuted, setMuted, soundIcon } from '../ui/sound.js';
+import { setMusic } from '../ui/music.js';
 
 /** 모을 수 있는 인증 키 조각 수 (1~7단계에서 하나씩, 8단계는 조합) */
 const TOTAL_PIECES = TOTAL_STAGES - 1;
@@ -65,6 +67,10 @@ const keysText = (got) => '■'.repeat(got) + '□'.repeat(TOTAL_PIECES - got);
 const MAX_REPLIES = 3;
 /** 옆줄 "최근 메모" 줄 수 */
 const RECENT_MEMOS = 2;
+/** 8단계 무너짐 단계별 시각 (ms): 이미지 깨짐 · DB 오류 · 한글 깨짐 */
+const WRECK_STEP_MS = [1500, 4000, 6500];
+/** 깨질 때 화면이 흔들리는 시간 (ms). styles/base.css 의 wreck-jolt 와 맞춘다 */
+const WRECK_JOLT_MS = 500;
 
 /** 대사 한 줄 → { speaker, text }. 문자열이면 기본 화자(주인공 독백) */
 const toLine = (line) => (typeof line === 'string' ? { speaker: DEFAULT_SPEAKER, text: line } : { speaker: DEFAULT_SPEAKER, ...line });
@@ -108,6 +114,7 @@ export function renderStage(root, { go }) {
         <div class="hud-menu">
           <button type="button" class="hud-menu-btn" data-menu aria-expanded="false" aria-haspopup="true">☰</button>
           <div class="hud-menu-list" data-menu-list hidden>
+            <button type="button" class="hud-sound" data-sound aria-pressed="false"></button>
             <button type="button" class="is-danger" data-reset></button>
           </div>
         </div>
@@ -185,12 +192,15 @@ export function renderStage(root, { go }) {
   // ── 고정 문구 ──
   $('[data-site]').textContent = SITE_NAME;
   $('[data-blog-menu]').replaceChildren(...Object.values(ARCHIVE.menu).map((m) => make('span', { textContent: m })));
-  // 8단계(콘솔 종료 요청)는 블로그가 무너진 화면이다: 글 머리가 깨지고 옆줄 일부가 비고 메뉴가 사라진다 (styles/base.css .is-broken)
+  // 8단계(콘솔 종료 요청)는 블로그가 무너진 화면이다 (아래 wreckBlog · styles/base.css .is-broken)
   const broken = stage.verify === 'terminate';
   screen.classList.toggle('is-broken', broken);
-  $('[data-post-tag]').textContent = broken ? BLOG_UI.brokenTag : BLOG_UI.postTag;
-  $('[data-post-date]').textContent = broken ? BLOG_UI.brokenDate : BLOG_UI.postDates[stage.id - 1];
-  $('[data-post-locked]').textContent = broken ? BLOG_UI.brokenLocked : BLOG_UI.locked;
+  // 배경음악: 1~3단계(반전 전) 잔잔 · 반전 뒤 ~7단계 어둡게 · 8단계 무너짐
+  const musicMood = () => (broken ? 'broken' : isRevealed(p) ? 'dark' : 'calm');
+  setMusic(musicMood());
+  $('[data-post-tag]').textContent = BLOG_UI.postTag;
+  $('[data-post-date]').textContent = BLOG_UI.postDates[stage.id - 1];
+  $('[data-post-locked]').textContent = BLOG_UI.locked;
   $('[data-title]').textContent = stage.title;
   $('[data-post-count]').textContent = BLOG_UI.postCount(stage.id, TOTAL_STAGES);
   $('[data-reply-label]').textContent = BLOG_UI.replies;
@@ -236,6 +246,67 @@ export function renderStage(root, { go }) {
   memos.push(...guideMemos(stage));
   openedHints(p).forEach((text, i) => memos.push(hintMemo(text, i)));
   renderRecent();
+
+  // ── 8단계: 블로그가 실제 웹사이트처럼 무너진다 (퍼즐 영역은 건드리지 않는다) ──
+  const wreckTimers = [];
+
+  /**
+   * 이미지 깨짐 → DB 오류 → 한글 깨짐 순서로 무너지고, 그 상태로 8단계를 푼다.
+   * 이 게임에서 처음 들어올 때만 약 6.5초에 걸쳐 차례로 보여 주고, 새로고침하면 무너진 모습으로 바로 시작한다.
+   * 머문 시간 · 인증 키 조각 · 최근 메모 · 기록 버튼 · 도움말 버튼은 글자가 읽히게 둔다 (진행에 필요하다).
+   */
+  function wreckBlog() {
+    // 프로필 사진: 깨진 데이터라 엑박 + 대체 글자만 보인다. 주소를 요청하지 않아 콘솔에 빨간 줄이 생기지 않는다
+    const avatar = make('img', { className: 'side-avatar', alt: 'profile.jpg', width: 72, height: 72 });
+    $('.side').prepend(avatar);
+    const dbError = () => make('p', { className: 'db-error', textContent: 'Error establishing a database connection' });
+    // UTF-8 글자를 Windows-1252 로 잘못 읽은 모습 (예: 잡담 → ìž¡ë‹´)
+    const mojibake = (s) => new TextDecoder('windows-1252').decode(new TextEncoder().encode(s));
+    const steps = [
+      () => {
+        avatar.src = 'data:image/jpeg;base64,/9j/AA==';
+        screen.classList.add('wreck-img');
+      },
+      () => {
+        $('.side-visit-count').replaceWith(dbError());
+        $('[data-side-list]').replaceWith(dbError());
+      },
+      () => {
+        const targets = ['[data-post-tag]', '[data-post-locked]', '[data-post-count]', '[data-side-stay]', '[data-side-posts]', '[data-side-memo]', '[data-reply-label]', '[data-blog-menu] span'];
+        targets.forEach((q) => $$(q).forEach((el) => (el.textContent = mojibake(el.textContent))));
+      },
+    ];
+    const sounds = ['wreckImg', 'wreckDb', 'wreckText'];
+    // 게임(세션 ID + 시작 시각)마다 한 번. 개발용 ?stage= 는 세션 ID 가 늘 dev-local 이라 시작 시각까지 넣는다
+    const seenKey = `f12-wreck-seen:${p.sessionId}:${p.startedAt}`;
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(seenKey) === '1';
+      sessionStorage.setItem(seenKey, '1');
+    } catch {
+      /* 저장소를 못 쓰면 매번 처음처럼 보여 준다 */
+    }
+    if (seen) {
+      steps.forEach((step) => step());
+      return;
+    }
+    sceneChain.then(() => {
+      if (destroyed) return;
+      steps.forEach((step, i) =>
+        wreckTimers.push(
+          setTimeout(() => {
+            step();
+            sfx(sounds[i]);
+            // 깨지는 순간 화면이 지지직 흔들린다 (styles/base.css .wreck-jolt)
+            screen.classList.remove('wreck-jolt');
+            void screen.offsetWidth;
+            screen.classList.add('wreck-jolt');
+            wreckTimers.push(setTimeout(() => screen.classList.remove('wreck-jolt'), WRECK_JOLT_MS));
+          }, WRECK_STEP_MS[i]),
+        ),
+      );
+    });
+  }
 
   /** 기록 창: 지난 단계는 시작 대사 + 연 도움말, 지금 단계는 이번에 나온 메모 전부 */
   const openLog = () => {
@@ -294,6 +365,7 @@ export function renderStage(root, { go }) {
     edge.classList.remove('is-on');
     void edge.offsetWidth;
     edge.classList.add('is-on');
+    sfx('wrong');
     pushMemo({ kind: 'crawler', label: nameOf('crawler'), text: title ? `${title}. ${text}` : text });
   };
 
@@ -336,12 +408,21 @@ export function renderStage(root, { go }) {
       const beats = INTERLUDES[id];
       if (destroyed || !beats?.length || loadScenes().seen.includes(id)) return;
       beginScene(id);
-      activeScene = playInterlude(screen, beats, { nameOf, onReveal: markRevealed });
+      activeScene = playInterlude(screen, beats, {
+        nameOf,
+        onReveal: () => {
+          markRevealed();
+          setMusic(musicMood());
+        },
+      });
       await activeScene.done;
       activeScene = null;
       if (destroyed) return;
       endScene(id);
-      if (id === 'reveal') markRevealed();
+      if (id === 'reveal') {
+        markRevealed();
+        setMusic(musicMood());
+      }
       if (id.startsWith('after-')) {
         p.stageEnteredAt = Date.now();
         saveProgress(p);
@@ -351,6 +432,8 @@ export function renderStage(root, { go }) {
   };
   // 지난번에 보다 만 장면부터
   loadScenes().pending.forEach(playScene);
+  // 8단계 무너짐: 보다 만 이야기 장면이 있으면 그게 끝난 뒤에 무너진다
+  if (broken) wreckBlog();
 
   // ── 단계 통과: 저장은 바로 하고, 연출(약 1.8초)이 끝나면 다음 단계로 ──
   // 화면 네 변 초록빛 → 가운데 ACCESS GRANTED 두 번 깜박 → 인증 키 조각 칸이 하나 채워짐.
@@ -378,6 +461,7 @@ export function renderStage(root, { go }) {
       fx.hidden = false;
       $('[data-edge]').classList.remove('is-on');
       $('[data-edge]').classList.add('is-grant');
+      sfx('grant');
 
       let done = false;
       const finish = () => {
@@ -393,6 +477,7 @@ export function renderStage(root, { go }) {
           pips.querySelectorAll('i').forEach((pip, i) => {
             if (i >= from && i < to) pip.classList.add('on', 'new');
           });
+          if (to > from) sfx('piece');
           count.textContent = `${to}/${TOTAL_PIECES}`;
         }, PIECE_AT_MS),
       );
@@ -427,6 +512,7 @@ export function renderStage(root, { go }) {
     form.answer.disabled = true;
     hintBtn.disabled = true;
     puzzle.classList.add('is-reverting');
+    sfx('rewind');
     await wait(REVERT_GLITCH_MS);
     puzzle.innerHTML = puzzleSnapshot;
     printCrawler([revertLog(stage.id)]);
@@ -562,6 +648,18 @@ export function renderStage(root, { go }) {
     if (!e.target.closest('.hud-menu')) setMenu(false);
   };
   document.addEventListener('click', onDocClick);
+  // 소리 켬/끔 (시작 화면 버튼과 같은 설정을 쓴다)
+  const soundBtn = $('[data-sound]');
+  const showSound = () => {
+    const off = isMuted();
+    soundBtn.innerHTML = `${soundIcon(off)}<span>${off ? '소리 켜기' : '소리 끄기'}</span>`;
+    soundBtn.setAttribute('aria-pressed', String(off));
+  };
+  showSound();
+  soundBtn.addEventListener('click', () => {
+    setMuted(!isMuted());
+    showSound();
+  });
   $('[data-reset]').addEventListener('click', async () => {
     setMenu(false);
     const ok = await confirmModal(screen, {
@@ -598,6 +696,7 @@ export function renderStage(root, { go }) {
     clearInterval(interval);
     clearTimeout(sayTimer);
     clearTimers.forEach(clearTimeout);
+    wreckTimers.forEach(clearTimeout);
     removeClearKeys?.();
     document.removeEventListener('click', onDocClick);
     dialogue.destroy();
