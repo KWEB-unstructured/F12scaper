@@ -33,7 +33,6 @@ export const CONSOLE_MESSAGES = {
     style: 'developer',
     tag: '[ ??? ]',
     lines: [
-      '방금 그 회색 기록 보셨죠? 그들이 당신을 알아챘어요. 여기서는 길게 말할 수 없습니다.',
       '첫 번째 메모는 이 페이지 속에 숨겨 뒀습니다. Elements(요소) 탭에서 페이지를 들여다보세요.',
     ],
   },
