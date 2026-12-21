@@ -1507,10 +1507,11 @@ button.primary.danger {
   flex-direction: column;
   gap: 36px;
   min-width: 0;
+  container-type: inline-size; /* 기록 칸 글자 크기를 이 폭에 맞춘다 */
 }
 .clear-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, auto);
   gap: 16px;
   margin: 0;
 }
@@ -1526,9 +1527,15 @@ button.primary.danger {
 .clear-stat dd {
   margin: 6px 0 0;
   font-family: var(--font-mono);
-  font-size: 30px;
+  font-size: clamp(18px, 5.6cqi, 30px);
   font-weight: 700;
+  white-space: nowrap;
   color: var(--lib-title);
+}
+.clear-stats-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--lib-label);
 }
 .clear-stat.is-rank dd {
   color: var(--accent);
@@ -1648,9 +1655,6 @@ button.primary.danger {
   }
   .clear-stat {
     padding: 12px;
-  }
-  .clear-stat dd {
-    font-size: 22px;
   }
   .clear-actions button {
     flex: 1 1 auto;

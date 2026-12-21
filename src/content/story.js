@@ -128,7 +128,10 @@ export const CLEAR = {
   statRank: '순위',
   statHints: '도움말',
   rank: (n) => `${n}위`,
-  rankPending: '집계 중',
+  /** 서버가 순위를 안 준 기록 (api/verify.js 의 랭킹 기준). 기다려도 순위가 생기지 않는다 */
+  rankNone: '제외',
+  rankNoneWhy: '랭킹에는 오르지 않는 기록이에요. 5분 안에 깼거나, 단계를 통과한 시각이 서버에 제대로 남지 않으면 빠집니다. 탈출은 그대로 인정돼요.',
+  rankNoneMine: '랭킹 제외',
   hintCount: (n) => `${n}회`,
   ranking: '랭킹 보기',
   share: '기록 공유',
