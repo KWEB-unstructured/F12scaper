@@ -6,6 +6,7 @@ import { LOGIN } from '../content/story.js';
 import { savePrologue } from './prologue-state.js';
 import { clearScenes } from './scenes-state.js';
 import { BACKDROP } from './start.js';
+import { sfx } from '../ui/sound.js';
 
 export function renderIntro(root, { go }) {
   // 시작 화면과 같은 흐린 도서관 배경 위에 로그인 창을 띄운다 (도서관 PC 로그인 느낌)
@@ -35,6 +36,7 @@ export function renderIntro(root, { go }) {
     e.preventDefault();
     const nickname = form.nickname.value.trim();
     if (!nickname) return;
+    sfx('login');
     // 비속어 등 서버 검사는 프롤로그 끝의 /api/start 에서 한다 (거절되면 그 자리에서 다시 받는다)
     clearScenes(); // 새 게임: 지난 판의 장면 기록(반전 여부 등)을 지운다
     savePrologue({ scene: 'library', nickname, printed: [] });

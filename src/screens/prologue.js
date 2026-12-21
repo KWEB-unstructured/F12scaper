@@ -20,6 +20,8 @@ import { printConsole } from '../ui/console-log.js';
 import { loadPrologue, savePrologue, clearPrologue } from './prologue-state.js';
 import { startSession } from '../core/api.js';
 import { createProgress } from '../core/state.js';
+import { sfx, canPlay } from '../ui/sound.js';
+import { setMusic } from '../ui/music.js';
 
 /** prologue.css 의 transition 시간과 맞춘다 */
 const ZOOM_MS = 1400;
@@ -65,6 +67,7 @@ export function renderPrologue(root, { go }) {
   const section = $('.prologue');
   const screen = $('[data-screen]');
   const dialogue = createDialogue(section);
+  setMusic(null); // 프롤로그는 음악 없이 도서관 팬 소리만 (현실감)
 
   // ── 화면을 떠나면 모든 타이머·리스너를 정리한다 ──
   let alive = true;
@@ -132,6 +135,7 @@ export function renderPrologue(root, { go }) {
     el.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (el.hidden = true), 2600);
+    sfx('warn');
   }
 
   /** 뒤로 가기: 막는 척 + 경고. 창 닫기는 막지 않는다 (beforeunload 쓰지 않음) */
@@ -163,14 +167,29 @@ export function renderPrologue(root, { go }) {
   }
 
 
+  // 도서관 PC 팬 소리: 도서관 · 검색 · 블로그 장면 내내 돈다. F12 를 눌러 빨려 드는 순간 끊긴다.
+  // 새로고침으로 중간 장면부터 이어 와도 다시 켠다
+  /** @type {((fadeSec?: number) => void) | null} */
+  let stopFan = null;
+  const startFan = () => {
+    if (!stopFan && canPlay()) stopFan = sfx('fan');
+  };
+  cleanups.push(() => stopFan?.());
+  // 새로고침 직후에는 첫 클릭 전까지 소리가 막혀 있다: 첫 입력에서 다시 켜 본다 (오디오가 깨어난 뒤라 setTimeout)
+  const retryFan = () => setTimeout(() => ['library', 'monitor', 'archive'].includes(state.scene) && startFan(), 50);
+  on(document, 'pointerdown', retryFan);
+  on(document, 'keydown', retryFan);
+
   // ───────── 1) library: 미연시 내레이션 → 모니터로 줌인 ─────────
   async function library() {
     setScene('library');
     screen.innerHTML = `<div class="pl-desktop"><div class="pl-file"><span class="pl-file-icon" aria-hidden="true"></span><span data-file></span></div></div>`;
     screen.querySelector('[data-file]').textContent = LIBRARY.desktopFile;
+    startFan();
     await dialogue.play(LIBRARY.lines);
     if (!alive) return;
     section.classList.add('is-zoomed');
+    sfx('zoom');
     await wait(ZOOM_MS + AFTER_ZOOM_MS);
     monitor();
   }
@@ -178,8 +197,10 @@ export function renderPrologue(root, { go }) {
   // ───────── 2) monitor: 무엇을 치든 과제 문장으로 바뀌는 검색창 ─────────
   async function monitor() {
     setScene('monitor');
+    startFan();
     // 바탕화면에서 브라우저 창이 열리듯 나타난다
     const view = renderBrowser(MONITOR.searchHost, { opening: true });
+    sfx('open');
     view.innerHTML = `
       <div class="pl-page pl-search">
         <p class="pl-brand" data-brand></p>
@@ -203,6 +224,7 @@ export function renderPrologue(root, { go }) {
     const step = () => {
       count = Math.min(target.length, count + 1);
       render();
+      sfx('key');
     };
     on(input, 'keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -210,6 +232,7 @@ export function renderPrologue(root, { go }) {
         e.preventDefault();
         count = Math.max(0, count - 1);
         render();
+        sfx('key');
       } else if (e.key.length === 1) {
         e.preventDefault();
         step();
@@ -271,6 +294,7 @@ export function renderPrologue(root, { go }) {
 
   // ───────── 3) archive: 10년 전 멈춘 블로그. 검색한 글 → 메뉴 → 비공개 글을 열면 F12 를 유도하고, F12 를 누르는 순간 갇힌다 ─────────
   async function archiveScene() {
+    startFan();
     setScene('archive');
     const view = renderBrowser(ARCHIVE.origin + ARCHIVE.article.path);
     // 개발자가 직접 만든 정적 블로그: 머리글(이름·메뉴) / 본문 + 옆줄(프로필·태그·지난 글·방문자) / 바닥글
@@ -588,6 +612,8 @@ export function renderPrologue(root, { go }) {
     void section.offsetWidth;
     section.classList.add('is-zap');
     screen.classList.add('is-glitch');
+    sfx('zap');
+    stopFan?.(0.05);
     await wait(700);
     screen.innerHTML = `<div class="pl-void" data-void></div>`;
     const voidEl = screen.querySelector('[data-void]');
@@ -596,6 +622,9 @@ export function renderPrologue(root, { go }) {
 
     // 빨려 듦: 처음엔 천천히, 끝으로 갈수록 빨라진다 (prologue.css 의 .is-sucking)
     section.classList.add('is-sucking', 'is-full');
+    // 지직거리는 잡음이 점점 커지다가 암전과 함께 뚝 끊긴다
+    const stopSuck = sfx('suck', { dur: SUCK_MS / 1000 });
+    cleanups.push(stopSuck);
     // 소용돌이가 빨라지기 시작할 때 독백을 꺼낸다
     await wait(CUT_LINE_AT_MS);
     dialogue.play(GLITCH.cutLines);
@@ -607,6 +636,7 @@ export function renderPrologue(root, { go }) {
     dialogue.el.classList.remove('is-cut');
 
     // 암전: 정신을 잃었다가
+    stopSuck();
     section.classList.add('is-blackout');
     screen.classList.remove('is-glitch');
     voidEl.replaceChildren();
@@ -635,6 +665,7 @@ export function renderPrologue(root, { go }) {
       chip.classList.remove('is-new');
       void chip.offsetWidth;
       chip.classList.add('is-new');
+      sfx('ping');
     };
 
     bumpChip();
@@ -704,6 +735,7 @@ export function renderPrologue(root, { go }) {
     const el = $('[data-escape]');
     el.textContent = TRAPPED.escape;
     el.hidden = false;
+    sfx('warn');
     await wait(2200);
     el.hidden = true;
     trapped();
