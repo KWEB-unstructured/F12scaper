@@ -18,7 +18,7 @@ import { speakerName } from '../content/characters.js';
 import { totalHintsUsed, penaltyMs } from '../core/game.js';
 import { formatDuration } from '../core/format.js';
 import { STAGES } from '../stages/index.js';
-import { ETHICS_NOTICE, CLEAR_TITLE, CLEAR, SUPPORT, FEEDBACK } from '../content/story.js';
+import { ETHICS_NOTICE, CLEAR_TITLE, CLEAR, GAME_OVER, SUPPORT, FEEDBACK } from '../content/story.js';
 import { createFeedbackForm } from '../ui/feedback.js';
 import { createSupportButton } from '../ui/support.js';
 
@@ -64,14 +64,27 @@ export function renderClear(root, { go }) {
     };
   }
 
-  const { finalTime, rank } = p.result;
+  return renderReceipt(root, { go, p });
+}
+
+/**
+ * 영수증 화면. 클리어 화면과 게임오버 화면(screens/gameover.js)이 같이 쓴다.
+ * over 면 시간·순위 자리에 전부 NULL 을 적고, 공유·후원 버튼 대신 까닭을 보여 준다.
+ * @param {HTMLElement} root
+ * @param {{ go: (name: string) => void, p: import('../core/state.js').Progress, over?: boolean }} opts
+ */
+export function renderReceipt(root, { go, p, over = false }) {
+  const NULL = GAME_OVER.null;
+  const { finalTime, rank } = p.result ?? { finalTime: 0, rank: null };
   const hints = totalHintsUsed(p);
   const penalty = penaltyMs(p);
   const startedAt = new Date(p.startedAt);
-  const time = formatDuration(finalTime);
+  /** 시간 표시. 게임오버면 무엇이든 NULL */
+  const show = (ms) => (over ? NULL : formatDuration(ms));
+  const time = show(finalTime);
 
   root.innerHTML = `
-    <section class="clear-page">
+    <section class="clear-page${over ? ' is-over' : ''}">
       <div class="clear-wrap">
         <div class="clear-top">
           <div class="clear-head">
@@ -91,6 +104,7 @@ export function renderClear(root, { go }) {
             <hr />
             <div data-crawler></div>
             <div class="receipt-code" aria-hidden="true"></div>
+            <p class="receipt-stamp" data-stamp hidden></p>
           </section>
           <div class="clear-side">
             <dl class="clear-stats" data-stats></dl>
@@ -120,9 +134,9 @@ export function renderClear(root, { go }) {
     </section>`;
 
   const $ = (sel) => root.querySelector(sel);
-  $('[data-kicker]').textContent = CLEAR.kicker;
-  $('[data-title]').textContent = CLEAR_TITLE;
-  $('[data-lead]').textContent = CLEAR.lead;
+  $('[data-kicker]').textContent = over ? GAME_OVER.kicker : CLEAR.kicker;
+  $('[data-title]').textContent = over ? GAME_OVER.title : CLEAR_TITLE;
+  $('[data-lead]').textContent = over ? GAME_OVER.lead : CLEAR.lead;
 
   // ── 영수증 ──
   $('[data-receipt]').setAttribute('aria-label', CLEAR.receiptLabel);
@@ -130,7 +144,9 @@ export function renderClear(root, { go }) {
   $('[data-receipt-sub]').textContent = CLEAR.seat;
   // 퇴실 = 시작 + 실제 걸린 시간 (최종 기록에서 도움말 감점을 뺀 값)
   const visit = [receiptRow(CLEAR.user, p.nickname)];
-  if (!Number.isNaN(startedAt.getTime())) {
+  if (over) {
+    visit.unshift(receiptRow(CLEAR.checkIn, NULL), receiptRow(CLEAR.checkOut, NULL));
+  } else if (!Number.isNaN(startedAt.getTime())) {
     visit.unshift(
       receiptRow(CLEAR.checkIn, formatClock(startedAt)),
       receiptRow(CLEAR.checkOut, formatClock(new Date(startedAt.getTime() + finalTime - penalty))),
@@ -143,17 +159,21 @@ export function renderClear(root, { go }) {
       li.append(
         make('span', { textContent: pad(s.id) }),
         make('span', { className: 'receipt-name', textContent: shortTitle(s.title) }),
-        make('span', { textContent: formatDuration(p.stageTimes[s.id] ?? 0) }),
+        make('span', { textContent: show(p.stageTimes[s.id] ?? 0) }),
       );
       return li;
     }),
   );
   $('[data-sum]').replaceChildren(
-    receiptRow(CLEAR.subtotal, formatDuration(finalTime - penalty)),
-    receiptRow(CLEAR.hints(hints), `+${formatDuration(penalty)}`),
+    receiptRow(CLEAR.subtotal, show(finalTime - penalty)),
+    receiptRow(CLEAR.hints(hints), over ? NULL : `+${formatDuration(penalty)}`),
     receiptRow(CLEAR.total, time, 'receipt-row receipt-total'),
   );
-  $('[data-crawler]').replaceChildren(receiptRow(CLEAR.crawler, CLEAR.crawlerCount));
+  $('[data-crawler]').replaceChildren(receiptRow(CLEAR.crawler, over ? GAME_OVER.crawlerCount : CLEAR.crawlerCount));
+  if (over) {
+    $('[data-stamp]').textContent = GAME_OVER.stamp;
+    $('[data-stamp]').hidden = false;
+  }
 
   // ── 기록 칸 · 버튼 · 도구 ──
   const stat = (label, value, className = '') => {
@@ -163,23 +183,24 @@ export function renderClear(root, { go }) {
   };
   $('[data-stats]').replaceChildren(
     stat(CLEAR.statTime, time),
-    stat(CLEAR.statRank, rank ? CLEAR.rank(rank) : CLEAR.rankPending, 'is-rank'),
+    stat(CLEAR.statRank, over ? NULL : rank ? CLEAR.rank(rank) : CLEAR.rankPending, 'is-rank'),
     stat(CLEAR.statHints, CLEAR.hintCount(hints)),
   );
-  const tools = STAGES.filter((s) => s.toolUsage);
-  $('[data-tools-title]').textContent = CLEAR.toolsTitle(tools.length);
+  // 같은 목록 자리에 클리어는 익힌 도구, 게임오버는 까닭
+  const tools = over ? GAME_OVER.why : STAGES.filter((s) => s.toolUsage).map((s) => [shortTool(s.tool), s.toolUsage]);
+  $('[data-tools-title]').textContent = over ? GAME_OVER.whyTitle : CLEAR.toolsTitle(tools.length);
   $('[data-tools]').replaceChildren(
-    ...tools.map((s) => {
+    ...tools.map(([name, text]) => {
       const li = make('li');
-      li.append(make('b', { textContent: shortTool(s.tool) }), make('span', { textContent: s.toolUsage }));
+      li.append(make('b', { textContent: name }), make('span', { textContent: text }));
       return li;
     }),
   );
 
   // 기록·버튼 아래, 구분선 뒤에 제작진의 말(+ 후속작 응원 버튼)과 의견 칸을 나란히 둔다. 기록보다 앞에 나서지 않게 한다
   $('[data-support-title]').textContent = SUPPORT.clearTitle;
-  $('[data-support-body]').replaceChildren(...SUPPORT.clearBody.map((text) => make('p', { textContent: text })));
-  $('[data-support]').append(createSupportButton({ className: 'is-warm' }));
+  $('[data-support-body]').replaceChildren(...(over ? GAME_OVER.letter : SUPPORT.clearBody).map((text) => make('p', { textContent: text })));
+  if (!over) $('[data-support]').append(createSupportButton({ className: 'is-warm' }));
   // 의견 보내기: 이 판의 세션과 같이 저장해서 기록(단계 시간 등)과 함께 볼 수 있게 한다
   $('[data-opinion-title]').textContent = FEEDBACK.title;
   $('[data-opinion-intro]').textContent = FEEDBACK.intro;
@@ -192,6 +213,13 @@ export function renderClear(root, { go }) {
   ranking.textContent = CLEAR.ranking;
   share.textContent = CLEAR.share;
   reset.textContent = CLEAR.reset;
+  if (over) {
+    // 공유할 기록이 없다. 가장 먼저 할 일은 다시 시작
+    share.hidden = true;
+    reset.classList.add('primary');
+    ranking.classList.remove('primary');
+    reset.after(ranking);
+  }
   ranking.addEventListener('click', () => go('ranking'));
   reset.addEventListener('click', () => {
     resetProgress();
@@ -223,7 +251,7 @@ export function renderClear(root, { go }) {
     shareTimer = setTimeout(() => (share.textContent = CLEAR.share), 2000);
   });
 
-  setMusic('warm');
+  setMusic(over ? 'dark' : 'warm');
   // 결말 바로 뒤: 영수증이 위에서부터 한 줄씩 인쇄되어 나온다 (base.css .receipt.is-printing, 소리와 박자를 맞춤)
   if (justEnded) {
     justEnded = false;

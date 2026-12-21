@@ -32,11 +32,6 @@ export default {
   ],
   answerHash: '38470831ef0a340415dbf750af2ffb9c8c1f5353fa8064702b9359b1a7a0e816', // 원문은 REVERSED_KEY 를 뒤집은 값
   input: false,
-  hints: [
-    '이 페이지의 "이름"은 어디에 적혀 있지? 브라우저 맨 위를 보자.',
-    'Console(콘솔) 로그대로라면 열쇠는 탭 제목에 있어. 그런데 거울에 비친 것처럼 뒤집혀 있네.',
-    '탭 제목 끝의 rorrim 을 오른쪽 글자부터 거꾸로 읽어 보자. 그 단어로 Console(콘솔) 에 unlock("단어") 를 입력하고 Enter.',
-  ],
   mount(el, ctx) {
     document.title = PUZZLE_TITLE;
     el.innerHTML = `

@@ -12,6 +12,7 @@ import {
   isFinished,
   totalHintsUsed,
   HINT_PENALTY_MIN,
+  HINTS_PER_STAGE,
   TOTAL_STAGES,
 } from './game.js';
 import { loadProgress, saveProgress, createProgress, resetProgress, getVerifyPayload } from './state.js';
@@ -66,7 +67,7 @@ export function getState() {
     inputEnabled: stage ? stage.input !== false : false,
     recovery: recoveryPercent(p),
     hintsUsed: used,
-    hintsTotal: stage?.hints.length ?? 0,
+    hintsTotal: stage ? HINTS_PER_STAGE : 0,
     nextHintCostMin: HINT_PENALTY_MIN[used] ?? null,
     openedHints: openedHints(p),
     wrong: p.wrong[p.stage] ?? 0,
@@ -164,15 +165,16 @@ export async function submitAnswer(input) {
 
 /**
  * 다음 힌트를 연다. 'hint' 이벤트로 문구와 감점을 알린다. 이미 다 열었으면 null.
- * 확인창(confirm)은 UI 몫이다. 부르는 순간 감점이 확정된다.
+ * 확인창(confirm)은 UI 몫이다. 문구는 서버에서 받아 오므로 Promise 이고, 받은 순간 감점이 확정된다 (실패하면 에러, 감점 없음).
  */
-export function requestHint() {
+export async function requestHint() {
   const p = loadProgress();
   if (!p) return null;
-  const index = p.hints[p.stage] ?? 0;
-  const text = useHint(p);
+  const stage = p.stage;
+  const index = p.hints[stage] ?? 0;
+  const text = await useHint(p);
   if (text === null) return null;
-  const detail = { stage: p.stage, index, text, penaltyMin: HINT_PENALTY_MIN[index], used: index + 1 };
+  const detail = { stage, index, text, penaltyMin: HINT_PENALTY_MIN[index], used: index + 1 };
   emit('hint', detail);
   return detail;
 }

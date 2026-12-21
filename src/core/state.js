@@ -1,6 +1,8 @@
 // 진행 저장 (localStorage). 4단계가 쿠키를 퍼즐로 쓰므로 진행 상황은 쿠키에 두지 않는다.
 // 모든 데이터는 키 하나(KEY) 아래 JSON 한 덩어리로 저장한다.
 
+import { keepGet, keepSet, keepRemove } from './keep.js';
+
 const KEY = 'f12escape:progress';
 
 /** 저장 형식 버전. Progress 의 구조를 바꾸면 올리고, 옛 데이터는 안전하게 버린다. */
@@ -16,9 +18,11 @@ export const SAVE_VERSION = 1;
  * @property {number} stageEnteredAt     현재 단계에 들어온 시각 (ms)
  * @property {Record<number, string>} fragments   단계별로 얻은 조각
  * @property {Record<number, number>} hints       단계별 사용한 힌트 수 (0~3)
+ * @property {Record<number, string[]>} [hintTexts]  연 힌트 문구 (서버가 내준 것만. 안 연 문구는 브라우저에 없다)
  * @property {Record<number, number>} wrong       단계별 오답 횟수
  * @property {Record<number, number>} stageTimes  단계별 소요 시간 (ms)
  * @property {null | {finalTime: number, rank: number|null}} result  /api/verify 결과
+ * @property {boolean} [gameOver]         시간 조작이 드러나 끝난 판 (게임오버 화면만 볼 수 있다)
  */
 
 /** @returns {Progress} */
@@ -64,47 +68,24 @@ function isValidProgress(p) {
 
 /**
  * 저장된 진행 상황을 읽는다.
- * 없거나, JSON 이 깨졌거나, 버전·모양이 다르면 저장분을 지우고 null (= 새로 시작).
+ * 지워졌거나 JSON·버전·모양이 틀리면 사본에서 되살리고(core/keep.js), 사본도 없으면 저장분을 지우고 null (= 새로 시작).
  * @returns {Progress | null}
  */
 export function loadProgress() {
-  let raw;
-  try {
-    raw = localStorage.getItem(KEY);
-  } catch {
-    return null; // localStorage 자체를 못 쓰는 환경 (시크릿 모드 등)
-  }
-  if (raw === null) return null;
-  try {
+  return keepGet(KEY, (raw) => {
     const data = JSON.parse(raw);
-    if (isValidProgress(data)) return data;
-  } catch {
-    // 아래에서 초기화
-  }
-  clearSaved();
-  return null;
+    return isValidProgress(data) ? data : null;
+  });
 }
 
 /** @param {Progress} progress */
 export function saveProgress(progress) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, version: SAVE_VERSION }));
-  } catch {
-    // 용량 초과·저장 차단: 게임은 메모리의 progress 로 계속 진행할 수 있다.
-  }
-}
-
-function clearSaved() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // 무시
-  }
+  keepSet(KEY, JSON.stringify({ ...progress, version: SAVE_VERSION }));
 }
 
 /** "처음부터 다시": 진행 상황과 퍼즐이 건드린 흔적(쿠키 등)을 모두 지운다. */
 export function resetProgress() {
-  clearSaved();
+  keepRemove(KEY);
   document.cookie = 'role=; max-age=0; path=/';
 }
 

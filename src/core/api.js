@@ -28,6 +28,16 @@ export function verifyFinal(payload) {
   return request('verify', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+/** 도움말 하나 받기. 서버가 내준 개수를 기록한다 @returns {Promise<{ text: string }>} */
+export function requestHintText(payload) {
+  return request('hint', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+/** 진행 확인 (core/sync.js) @returns {Promise<{ ok: boolean, tampered?: true }>} */
+export function sendProgress(payload) {
+  return request('progress', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 /** @returns {Promise<{rankings: Array<{rank: number, nickname: string, finalTime: number, hintsUsed: number}>}>} */
 export function getRanking() {
   return request('ranking');

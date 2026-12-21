@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>디자인 시스템 견본 (개발용)</title>
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/base.css" />
+    <style>
+      body { overflow: auto; }
+      main { max-width: 1040px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+      h2 { margin: var(--space-7) 0 var(--space-3); font-size: var(--fs-lg); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+      .chip i { display: block; height: 56px; border: 1px solid var(--border); }
+      .chip span { display: block; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+      .bar { height: 12px; margin: var(--space-1) 0 var(--space-3); background: var(--accent); }
+      .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+      .demo { padding: var(--space-5); }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <!-- 담당: 정씨 · 견본은 tokens.css 를 읽어서 그린다. 토큰을 더하면 저절로 늘어난다. 규칙은 docs/design-system.md -->
+    <main>
+      <h1>디자인 시스템 견본</h1>
+      <p>실제 화면: <a href="/?interlude=ending">결말 → 클리어</a> · <a href="/?timeloop">시간선 → 게임오버</a></p>
+      <div id="colors"></div>
+      <h2>글자</h2>
+      <div id="type"></div>
+      <h2>간격</h2>
+      <div id="space"></div>
+      <h2>버튼</h2>
+      <div class="row demo"><button type="button" class="primary">주요 버튼</button><button type="button">보통 버튼</button></div>
+    </main>
+    <script type="module">
+      const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+      const root = [...document.styleSheets[0].cssRules].find((r) => r.selectorText === ':root').style;
+      const names = [...root].filter((n) => n.startsWith('--'));
+      const value = (n) => root.getPropertyValue(n).trim();
+      const colors = names.filter((n) => /^(#|rgb)/.test(value(n)));
+      const groups = [['터미널', (n) => !/^--(lib|paper|glitch)/.test(n)], ['도서관의 밤', (n) => n.startsWith('--lib')], ['종이', (n) => n.startsWith('--paper')], ['글리치', (n) => n.startsWith('--glitch')]];
+      for (const [title, test] of groups) {
+        const grid = make('div', { className: 'grid' });
+        for (const n of colors.filter(test)) {
+          const chip = make('div', { className: 'chip' });
+          const box = make('i');
+          box.style.background = `var(${n})`;
+          chip.append(box, make('span', { textContent: n }), make('span', { textContent: value(n) }));
+          grid.append(chip);
+        }
+        document.querySelector('#colors').append(make('h2', { textContent: title }), grid);
+      }
+      for (const n of names.filter((n) => n.startsWith('--fs-') || n.startsWith('--font-'))) {
+        const p = make('p', { textContent: `${n} · 도서관의 밤 02:17` });
+        p.style[n.startsWith('--fs-') ? 'fontSize' : 'fontFamily'] = `var(${n})`;
+        document.querySelector('#type').append(p);
+      }
+      for (const n of names.filter((n) => n.startsWith('--space-'))) {
+        const bar = make('div', { className: 'bar' });
+        bar.style.width = `var(${n})`;
+        document.querySelector('#space').append(make('span', { textContent: `${n} ${value(n)}` }), bar);
+      }
+    </script>
+  </body>
+</html>

@@ -653,14 +653,14 @@
 .prologue.is-sucking .pl-world,
 .prologue.is-sucking .pl-monitor {
   transition-duration: var(--suck);
-  transition-timing-function: cubic-bezier(0.7, 0, 0.95, 0.45);
+  transition-timing-function: var(--ease-suck);
 }
 .prologue.is-sucking .pl-bg {
   transform: scale(1.5);
   filter: brightness(0.75) blur(2px);
   /* 회오리 잔상이 보이도록 배경은 끝 무렵에야 사라진다 */
   transition:
-    transform var(--suck) cubic-bezier(0.7, 0, 0.95, 0.45),
+    transform var(--suck) var(--ease-suck),
     filter var(--suck) ease-in,
     opacity 0.4s ease-in calc(var(--suck) - 0.4s);
 }
@@ -767,7 +767,7 @@
   transition: opacity 0.8s ease-out;
 }
 .prologue.is-sucking .pl-tunnel {
-  animation: pl-tunnel var(--suck) cubic-bezier(0.7, 0, 0.95, 0.45) forwards;
+  animation: pl-tunnel var(--suck) var(--ease-suck) forwards;
 }
 @keyframes pl-tunnel {
   from {

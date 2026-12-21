@@ -12,7 +12,10 @@ create table if not exists public.sessions (
   hints_used   integer not null default 0,
   wrong_attempts integer not null default 0, -- 오답 횟수
   stage_times  jsonb not null default '{}'::jsonb,
-  final_time   integer                     -- ms, 클리어 전에는 null (migrations/002)
+  final_time   integer,                    -- ms, 클리어 전에는 null (migrations/002)
+  server_hints jsonb not null default '{}'::jsonb, -- 단계별로 서버가 내준 힌트 수 (migrations/004)
+  checkpoints  jsonb default '{}'::jsonb,  -- 서버가 확인한 단계 통과 시각 (시작 후 ms). null 이면 004 이전에 시작한 판
+  tampered_at  timestamptz                 -- 시간 조작이 드러난 시각 (GAME OVER)
 );
 
 create table if not exists public.rankings (

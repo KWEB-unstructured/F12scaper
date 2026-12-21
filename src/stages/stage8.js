@@ -41,11 +41,6 @@ export default {
   answerHash: null,
   input: false,
   verify: 'terminate',
-  hints: [
-    '규칙대로 첫 글자를 모았는데 말이 안 되는 단어가 나와. 처음 그 메모처럼, 화면 말고 코드 쪽에 순서가 숨어 있을지도.',
-    '조합 규칙 위에서 오른쪽 클릭 → "검사". Elements(요소) 탭에서 바로 아래 <!-- --> 에 읽는 순서가 있어. 주소 빈칸은 5단계에서 거절당한 응답에 적혀 있었지.',
-    "주석의 순서대로 각 조각의 첫 글자를 이은 다음, 3단계처럼 거꾸로 읽자. 그 값을 Console(콘솔) 에 fetch('/system/terminate', { method: 'POST', body: JSON.stringify({ key: '거꾸로 읽은 값' }) }) 로 보내자.",
-  ],
   taunts: ['종료 키 불일치. 비인가 종료 시도를 기록합니다.', '조합이 맞지 않습니다. 접근이 계속되면 차단됩니다.'],
   mount(el, ctx) {
     el.innerHTML = `

@@ -21,7 +21,7 @@ import { EVENTS, on, startGame, startLocalGame, getState, mountStage,
 | `getState() → State \| null` | 현재 상태 스냅샷. 저장된 진행이 없으면 `null` |
 | `mountStage(el) → cleanup` | 현재 단계 퍼즐을 `el` 에 그리고, 시작 대사를 `say` 이벤트로 보낸다. **돌려준 `cleanup` 을 단계가 바뀔 때(또는 화면을 떠날 때) 반드시 호출** — 전역 함수·타이머·스크립트·쿠키를 정리한다 |
 | `submitAnswer(input) → Promise<{ok, error?}>` | 정답 제출. 빈 문자열은 `{ok:false, error:'empty'}` 로 무시. 8단계는 `/api/verify` 로 검증 |
-| `requestHint() → {stage,index,text,penaltyMin,used} \| null` | 다음 힌트를 연다. **부르는 순간 감점이 확정**되니 `confirm` 은 화면에서 먼저. 다 열었으면 `null` |
+| `await requestHint() → {stage,index,text,penaltyMin,used} \| null` | 다음 힌트를 연다. **부르는 순간 감점이 확정**되니 `confirm` 은 화면에서 먼저. 다 열었으면 `null`. 문구를 서버에서 받으므로 **비동기**이고, 못 받으면 감점 없이 에러를 던진다 |
 | `reset()` | 진행 저장과 퍼즐 쿠키 삭제. 화면 전환은 화면에서 |
 | `on(name, fn) → 해제함수` | 이벤트 구독 |
 
@@ -67,7 +67,7 @@ import { EVENTS, on, startGame, startLocalGame, getState, mountStage,
  ├ 오답: wrong → taunt (→ 5회째 hint-suggest, say)
  └ 정답: stage-clear → recovery (→ 마지막이면 finish)
          → 화면에서 cleanup() 후 다시 mountStage (또는 finished 면 클리어 화면)
-힌트 버튼 → confirm → requestHint() → hint 이벤트로 목록·타이머 갱신
+힌트 버튼 → confirm → await requestHint() → hint 이벤트로 목록·타이머 갱신
 "처음부터 다시" → cleanup() → reset() → 시작 화면
 ```
 

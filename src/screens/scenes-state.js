@@ -5,39 +5,29 @@
 // - revealed: 4단계 반전 장면을 봤는지. 개발자·크롤러의 진짜 이름을 보여 줄지 정한다
 // "처음부터 다시"·새 게임 시작 때 clearScenes() 로 지운다.
 
+import { keepGet, keepSet, keepRemove } from '../core/keep.js';
+
 const KEY = 'f12escape:scenes';
 
 /** @typedef {{ seen: string[], pending: string[], revealed: boolean }} ScenesState */
 
 /** @returns {ScenesState} */
 export function loadScenes() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    return {
-      seen: Array.isArray(s?.seen) ? s.seen : [],
-      pending: Array.isArray(s?.pending) ? s.pending : [],
-      revealed: s?.revealed === true,
-    };
-  } catch {
-    return { seen: [], pending: [], revealed: false };
-  }
+  const s = keepGet(KEY, (raw) => JSON.parse(raw));
+  return {
+    seen: Array.isArray(s?.seen) ? s.seen : [],
+    pending: Array.isArray(s?.pending) ? s.pending : [],
+    revealed: s?.revealed === true,
+  };
 }
 
 /** @param {ScenesState} state */
 export function saveScenes(state) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state));
-  } catch {
-    /* 저장이 막힌 환경: 새로고침하면 장면을 다시 볼 수 있다 */
-  }
+  keepSet(KEY, JSON.stringify(state));
 }
 
 export function clearScenes() {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* 무시 */
-  }
+  keepRemove(KEY);
 }
 
 /** 장면을 틀기 시작할 때: 남은 장면에 넣는다 (끝나기 전에 새로고침하면 이 장면부터 다시 튼다) */

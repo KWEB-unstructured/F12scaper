@@ -24,7 +24,7 @@
 | 1 | Elements 에서 HTML 주석이 보인다 | | | | | |
 | 2 | Styles 에서 `display: none` 을 지우면 버튼이 나온다 | | | | | |
 | 3 | 콘솔에서 `unlock("…")` 실행. 처음 붙여 넣을 때 `allow pasting` 경고가 뜬다 (크롬·엣지 둘 다) | | | | | |
-| 4 | Application → Cookies 에서 `role` 을 `admin` 으로 → 새로고침 → 반전 장면 | | | | | |
+| 4 | Application → Cookies 에서 `role` 을 `admin` 으로 → (새로고침 없이) 반전 장면 | | | | | |
 | 5 | 버튼 → Network 에 빨간 `stage5` (403). Headers 의 `X-Archive-Key`, Response 의 `key_tail`·`maintenance` | | | | | |
 | 6 | 기기 모드(크롬·엣지 모두 `Ctrl+Shift+M`) 375px 에서만 보이는 문장 | | | | | |
 | 7 | Sources 에서 `stages/stage7-flash.js` 에 중단점 | | | | | |

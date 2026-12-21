@@ -19,7 +19,13 @@
    -- 함수 실행 권한이 service_role 에만 있는지 (anon, authenticated 가 없어야 한다)
    select grantee from information_schema.routine_privileges where routine_name = 'finish_session';
    ```
-4. **Advisors → Security Advisor** 에 새 경고가 없는지 본다. ("RLS Enabled No Policy" 는 일부러 그렇게 만든 것이라 정상)
+4. 같은 방법으로 [003_feedback.sql](../supabase/migrations/003_feedback.sql), [004_anti_tamper.sql](../supabase/migrations/004_anti_tamper.sql) 도 번호 순서대로 **Run**. 004 확인:
+   ```sql
+   -- 세 줄이 나오면 끝
+   select routine_name from information_schema.routines
+   where routine_schema = 'public' and routine_name in ('record_hint', 'check_progress', 'finish_session_v2');
+   ```
+5. **Advisors → Security Advisor** 에 새 경고가 없는지 본다. ("RLS Enabled No Policy" 는 일부러 그렇게 만든 것이라 정상)
 
 DB 는 Production 과 Preview 가 같은 프로젝트를 쓴다. 한 번만 하면 된다.
 

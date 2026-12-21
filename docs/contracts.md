@@ -19,7 +19,6 @@ export default {
   answerHash: '<npm run hash -- "정답">',  // 8단계는 null
   input: true,                             // false 면 입력창 숨김 (3단계)
   verify: 'local',                         // 'terminate' 면 입력창 없이 콘솔 fetch('/system/terminate') (8단계)
-  hints: ['방향', '탭과 위치', '거의 정답'],
   taunts: ['오답일 때 크롤러 경고'],        // 선택
   mount(el, ctx) {
     el.innerHTML = `...퍼즐 마크업...`;
@@ -27,6 +26,8 @@ export default {
   },
 };
 ```
+
+힌트 문구는 단계 파일에 두지 않는다. 브라우저로 내려가면 F12 로 읽힌다. [api/_lib/hints.js](../api/_lib/hints.js) 에 단계마다 3개씩 두고 `/api/hint` 가 하나씩 내준다 (문구는 형씨).
 
 `ctx` (StageContext)
 | 이름 | 설명 |
@@ -59,11 +60,15 @@ export default {
   stageEnteredAt,                   // ms
   fragments: { 1: 'test1' },
   hints: { 1: 2 },                  // 단계별 사용 힌트 수
+  hintTexts: { 1: ['...', '...'] }, // 서버에서 받은 힌트 문구 (다시 보기용)
+  gameOver: true,                   // 시간 조작이 드러난 판. 게임오버 화면만 나온다 (평소에는 없음)
   wrong: { 1: 3 },                  // 단계별 오답 수
   stageTimes: { 1: 53000 },         // 단계별 소요 ms
   result: null | { finalTime, rank } // /api/verify 결과
 }
 ```
+
+저장 지키기 ([src/core/keep.js](../src/core/keep.js)): 진행과 장면 저장은 localStorage · sessionStorage · 메모리에 같이 적는다. 플레이어가 Application 탭에서 지우거나 값을 망가뜨린 뒤 새로고침하면 사본에서 되살린다. 저장이 아예 막힌 브라우저에서만 새로고침 확인 창을 띄운다.
 
 ### 2-1. 프롤로그 저장 (localStorage `f12escape:prologue`)
 
@@ -79,7 +84,7 @@ export default {
 - **기록은 1단계부터 잰다.** 프롤로그 시간은 기록에 들어가지 않는다.
 - 이름이 `/api/start` 에서 거절(400)되면 프롤로그 마지막 화면에서 다시 받는다.
 - 시작할 때 `f12escape:progress` 가 있으면 단계 화면, 없고 `f12escape:prologue` 가 있으면 프롤로그를 이어 간다.
-- 개발용: 개발 서버에서만 `?reset`(모두 지움), `?scene=archive`(그 장면부터), `?stage=6`(그 단계부터, 서버 없이 개발용 진행 생성), `?interlude=after-3`(그 이야기 장면부터, 끝나면 이어지는 단계로. `?interlude=ending` 은 다 깬 개발용 진행을 만들고 결말 → 클리어 화면). 배포판에서는 무시한다.
+- 개발용: 개발 서버에서만 `?reset`(모두 지움), `?scene=archive`(그 장면부터), `?stage=6`(그 단계부터, 서버 없이 개발용 진행 생성), `?timeloop`(시간선 연출 → 게임오버), `?interlude=after-3`(그 이야기 장면부터, 끝나면 이어지는 단계로. `?interlude=ending` 은 다 깬 개발용 진행을 만들고 결말 → 클리어 화면). 배포판에서는 무시한다.
 
 ### 2-2. 이야기 장면 (데이터 [src/content/interludes.js](../src/content/interludes.js) · 저장 localStorage `f12escape:scenes`)
 
@@ -89,7 +94,7 @@ export default {
 | id | 언제 |
 |---|---|
 | `after-N` | N단계 통과 연출 직후, N+1단계로 넘어가기 전 (`afterStage(N)`). 데이터에 없으면 건너뛴다 |
-| `reveal` | 4단계에서 쿠키를 admin 으로 바꾸고 새로고침한 순간. `stage4.js` 가 `ctx.playScene('reveal')` |
+| `reveal` | 4단계에서 쿠키를 admin 으로 바꾼 순간 (0.5초마다 확인. 새로고침 불필요). `stage4.js` 가 `ctx.playScene('reveal')` |
 | `ending` | 8단계 탈출 뒤 결말. ESCAPE COMPLETE 연출 뒤 클리어 화면(`screens/clear.js`)이 처음 그려질 때 튼다. 보는 중 새로고침하면 클리어 화면이 다시 튼다 |
 
 장면 = 조각(beat) 배열. 조각 하나:
@@ -146,6 +151,25 @@ export default {
 - `maintenance` 에 8단계에서 쓸 주소 `POST /system/terminate` 가 적혀 있다 (뒷문 복선)
 - 정답 = 헤더 값 + `key_tail`. 바꿀 때는 [api/stage5.js](../api/stage5.js) 의 두 상수와 stage5.js 의 `answerHash` 를 같이 바꾼다
 
+### POST /api/hint
+힌트를 하나 내주고 사용 수를 서버에 기록한다. 같은 힌트를 다시 받아도 감점은 늘지 않는다.
+- 요청: `{ "sessionId": "uuid", "stage": 1~8, "index": 0~2 }`
+- 200: `{ "text": "..." }` · 400: `invalid_body` | `invalid_session` · 500: `db_error`
+- 화면은 200 을 받은 뒤에만 감점한다. 실패하면 감점 없이 다시 누르면 된다.
+
+### POST /api/progress
+단계 화면을 그릴 때마다 진행 저장을 서버 기록과 맞춰 본다 ([src/core/sync.js](../src/core/sync.js)).
+- 요청: `{ "sessionId", "startedAt", "stage", "fragments" }` (진행 저장 값 그대로)
+- 200: `{ "ok": true }` 또는 `{ "ok": false, "tampered": true }` → 시간선 연출 → 게임오버
+- 400: `invalid_body` | `invalid_session` · 500: `db_error`. 에러·통신 실패로는 게임을 막지 않는다.
+
+조작으로 보는 것 (정상 플레이에서 나올 수 없는 것만. 한 번 걸린 세션은 되돌아오지 않는다)
+1. `startedAt` 이 `sessions.started_at` 과 다르다
+2. 풀지 않은 단계를 풀었다고 한다 (조각의 해시가 안 맞음)
+3. 시작한 지 5분이 안 된 세션이 5단계 이상을 한꺼번에 가져온다 (다 푼 뒤 새 세션으로 바꿔치기)
+
+애매하면 게임오버가 아니라 **랭킹에서만 뺀다**: 통과 기록이 빠진 단계가 있다 · 단계 사이가 1.5초보다 짧다 · `startedAt` 을 보내지 않는 예전 화면.
+
 ### POST /system/terminate (= POST /api/verify)
 최종 키 검증 + 기록 계산. 8단계에서 **플레이어가 콘솔로 직접** 보낸다 (2026-11-24 결정 1).
 배포는 [vercel.json](../vercel.json) 의 rewrite, 로컬은 [vite.config.js](../vite.config.js) 플러그인이 [api/verify.js](../api/verify.js) 로 넘긴다. Network 탭 주소는 `/system/terminate` 그대로 보인다. `/api/verify` 로 보내도 같다.
@@ -153,11 +177,12 @@ export default {
 | 구분 | 내용 |
 |---|---|
 | 플레이어가 쓰는 본문 | `{ "key": "..." }` — `fetch('/system/terminate', { method: 'POST', body: JSON.stringify({ key }) })` |
-| 화면이 덧붙이는 필드 | `sessionId`, `hints`, `stageTimes` (형식은 아래 검증 규칙). 정씨의 fetch 감싸기가 8단계 동안만 붙인다 |
+| 화면이 덧붙이는 필드 | `sessionId`, `hints`, `stageTimes`, `startedAt`, `stage`, `fragments` (형식은 아래 검증 규칙). 정씨의 fetch 감싸기가 8단계 동안만 붙인다 |
 | 정답 필드 이름 | `key`. 넘어가는 동안 `answer` 도 받는다 (`key` 가 있으면 `key` 우선) |
 | Content-Type | 헤더 없이 보내면 브라우저가 `text/plain` 으로 보낸다. 서버는 문자열 본문도 JSON 으로 풀어 읽는다 |
-| 200 정답 | `{ "ok": true, "finalTime": 2450000, "rank": 3, "message": "..." }` — finalTime 은 ms, 랭킹 제외 기록이면 `rank: null` |
+| 200 정답 | `{ "ok": true, "finalTime": 2450000, "rank": 3, "message": "..." }` — finalTime 은 ms, 랭킹 제외 기록이면 `rank: null`. `hints` 는 서버가 센 단계별 힌트 수 |
 | 200 오답 | `{ "ok": false, "message": "..." }` |
+| 200 시간 조작 | `{ "ok": false, "tampered": true, "message": "..." }` → 게임오버 |
 | 400 | `{ "error": "invalid_body", "message" }` 본문을 못 읽음·`key` 없음·형식 오류 / `{ "error": "invalid_session", "message" }` 세션 정보 없이 보냄·없는 세션 |
 | 429 | `{ "error": "too_many_attempts", "message" }` 세션당 오답 50번을 넘었을 때 |
 | 500 | `{ "error": "db_error" \| "final_answer_not_configured" }` (Production 에 `FINAL_ANSWER` 가 없을 때) |
@@ -174,12 +199,13 @@ export default {
 - hints: 키는 단계 번호 1~8, 값은 0~3 정수. 벗어나면 400 `invalid_body`.
 - stageTimes: 키는 1~8, 값은 0 이상 정수. 기록용으로 저장만 하고 finalTime 계산에는 쓰지 않는다. key 는 200자 이하.
 - sessionId 가 없거나, uuid 모양이 아니거나, DB 에 없으면 400 `invalid_session`.
-- 처리 순서: 요청 검사 → 세션 조회 → 이미 클리어했으면 저장된 결과 → 오답 제한(429) → 오답 기록 또는 클리어 처리. DB 쪽은 함수 `finish_session` 하나(한 트랜잭션)로 처리하고, 같은 세션의 동시 요청은 행 잠금으로 하나씩 처리된다.
+- 처리 순서: 요청 검사 → 세션 조회 → 이미 클리어했으면 저장된 결과 → 오답 제한(429) → 오답 기록 또는 클리어 처리. DB 쪽은 함수 `finish_session_v2` 하나(한 트랜잭션)로 처리하고, 같은 세션의 동시 요청은 행 잠금으로 하나씩 처리된다.
 - 이상 기록: 시작(`sessions.started_at`)부터 **5분** 안에 클리어하면 기록은 저장하되 랭킹에 넣지 않고 `rank: null`. (2026-11-26 1분 → 5분)
 
 알려진 한계
 - 플레이어가 fetch 대신 XHR 등으로 보내면 화면이 세션 정보를 못 붙여 400 `invalid_session` 이 된다. 힌트 3이 fetch 를 분명히 알려 준다.
-- 힌트 개수는 클라이언트가 보낸 값을 믿는다. 0으로 줄여 보내면 막을 수 없다. 개선안은 [backlog.md](backlog.md).
+- 저장소가 공개라서 GitHub 에서 힌트 문구와 1~7단계 조각을 읽을 수 있다. 브라우저 F12 로는 안 보인다.
+- 정답을 미리 아는 사람이 천천히 다시 풀면 좋은 기록을 남길 수 있다. 새 세션을 따로 만들어 그쪽으로 힌트를 받는 것도 막지 못한다.
 
 ### GET /api/ranking
 - 200: `{ "rankings": [{ "rank": 1, "nickname": "익명", "finalTime": 1820000, "hintsUsed": 0 }] }` (상위 50명, finalTime 오름차순)
@@ -197,9 +223,10 @@ export default {
 - `sessionId` 가 없거나 지워진 세션이면 세션 없이 저장한다
 
 ## 4. DB ([supabase/schema.sql](../supabase/schema.sql))
-- `sessions(id, nickname, started_at, finished_at, hints_used, wrong_attempts, stage_times, final_time)`
+- `sessions(id, nickname, started_at, finished_at, hints_used, wrong_attempts, stage_times, final_time, server_hints, checkpoints, tampered_at)`
 - `rankings(session_id, nickname, final_time, hints_used, created_at)`
 - `feedback(id, created_at, session_id, page, rating, message)` ([migrations/003](../supabase/migrations/003_feedback.sql)). 세션을 지워도 의견은 남는다 (`on delete set null`)
 - RLS 켜고 정책 없음 → service_role(서버)만 접근.
 - 함수 `finish_session(...)` ([migrations/002](../supabase/migrations/002_finish_session.sql)): `/api/verify` 의 DB 처리. 실행 권한은 service_role 만.
+- 함수 `record_hint` · `check_progress` · `finish_session_v2` ([migrations/004](../supabase/migrations/004_anti_tamper.sql)): 힌트 기록, 조작 검사, 최종 키 처리. 004 를 안 돌린 DB 에서는 API 가 예전 `finish_session` 으로 처리한다 (조작 검사 없음).
 - 스키마를 바꿀 때는 `supabase/migrations/` 에 번호를 붙인 새 파일을 만들고, `schema.sql` 에도 최종 모양을 반영한다.
