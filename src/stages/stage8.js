@@ -24,7 +24,7 @@ const READ_ORDER = [3, 7, 2, 1, 6, 4, 5];
 const COMMAND_BLANK = "fetch('/______/_________', { method: 'POST', body: JSON.stringify({ key: '_______' }) })";
 
 /** 개발자가 남긴 메시지 (2026-11-24 결정 문구) */
-const DEVELOPER_NOTE = '저는 HTML밖에 쓸 수 없습니다. 이 문은 당신 쪽에서만 열 수 있어요.';
+const DEVELOPER_NOTE = '서버가 종료되는 순간, 저도 당신도 여기서 풀려나요. 그런데 요청은 당신 쪽에서만 보낼 수 있어요.';
 
 /** @type {import('./types.js').Stage} */
 export default {

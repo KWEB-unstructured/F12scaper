@@ -81,8 +81,9 @@ export const ARCHIVE = {
   /** 옆줄 "지난 글" (월별 글 수) */
   months: [
     { label: '2016년 11월', count: 4 },
+    { label: '2016년 09월', count: 1 },
     { label: '2016년 06월', count: 2 },
-    { label: '2016년 03월', count: 3 },
+    { label: '2016년 03월', count: 5 },
     { label: '2015년 12월', count: 2 },
   ],
   /**
@@ -95,9 +96,13 @@ export const ARCHIVE = {
     // 잡담 3편: 계획 → 이상한 접속(반전 로그 2016-11-02 03:14 와 같은 시각) → 스스로 바뀐 코드(반전 로그 11-17)
     { date: '2016-11-17', tag: '잡담', title: '작성한 적 없는 커밋', status: 'deleted' },
     { date: '2016-11-03', tag: '잡담', title: '새벽 3시 14분의 접속 기록', status: 'deleted' },
+    // 2026-12-20: 크롤러에 시달리다 함정을 만들기까지 (본문은 4단계 반전 장면에서 관리자 보관본으로 열린다)
+    { date: '2016-09-05', tag: '잡담', title: '옥상에 태양광 패널을 달았다', status: 'deleted' },
     { date: '2016-06-12', tag: 'JavaScript', title: '이벤트 루프(Event Loop) 정리', status: 'deleted' },
     { date: '2016-06-02', tag: 'Algorithm', title: 'BFS로 링크 따라가기', status: 'deleted' },
+    { date: '2016-03-27', tag: '잡담', title: '하루 3만 번 긁어 가는 봇', status: 'deleted' },
     { date: '2016-03-20', tag: '잡담', title: '올해의 개인 프로젝트', status: 'deleted' },
+    { date: '2016-03-14', tag: '잡담', title: '서버 비용이 왜 이렇게 나왔지', status: 'deleted' },
     { date: '2016-03-08', tag: 'Network', title: 'HTTP 쿠키와 세션', status: 'deleted' },
     { date: '2016-03-02', tag: 'HTML/CSS', title: 'display: none 과 visibility: hidden', status: 'deleted' },
     { date: '2015-12-30', tag: 'Network', title: 'HTTP 상태 코드 정리', status: 'deleted' },
