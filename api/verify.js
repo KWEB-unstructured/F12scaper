@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     p_max_wrong: MAX_WRONG_ATTEMPTS,
     p_min_ranked_ms: MIN_RANKED_MS,
   };
-  // 바꿔치기 검사를 먼저, 진행 확인과 같은 5분 기준으로 한다. finish_session_v2 는 랭킹 기준(10분)으로 검사해서 그대로 두면 GAME OVER 범위까지 넓어진다.
+  // 바꿔치기 검사를 먼저, 진행 확인과 같은 기준(SWAP_MS)으로 한다. finish_session_v2 는 랭킹 기준으로 검사해서, 랭킹 기준을 올리면 GAME OVER 범위까지 넓어진다.
   // 결과는 세션에 남고(통과 시각·tampered_at) 바로 아래 호출이 그것을 읽으므로 여기서는 보지 않는다
   if (claim) await db().rpc('check_progress', { p_session_id: sessionId, ...claim, p_min_ranked_ms: SWAP_MS });
   let { data, error } = await db().rpc('finish_session_v2', {

@@ -4,7 +4,7 @@ import { hashAnswer } from '../../src/core/hash.js';
 import { ANSWER_HASHES } from './answer-hashes.js';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const MIN_RANKED_MS = 10 * 60_000; // 이보다 빨리 깬 기록은 랭킹에서 뺀다 (2026-12-21 5분 → 10분. 근거는 docs/operations.md 4절)
+export const MIN_RANKED_MS = 5 * 60_000; // 이보다 빨리 깬 기록은 랭킹에서 뺀다 (10분 안에 실제로 깰 수 있어서 5분. 근거는 docs/operations.md 4절)
 export const SWAP_MS = 5 * 60_000; // 시작한 지 이만큼도 안 된 판이 5단계 이상을 한꺼번에 가져오면 바꿔치기로 본다 (GAME OVER 라서 랭킹 기준과 따로 둔다)
 
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
