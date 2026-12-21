@@ -33,7 +33,7 @@
  *           - 'local': 입력값 해시를 answerHash 와 비교
  *           - 'server': 입력창 값을 /api/verify 로 검증 (예전 8단계 방식)
  *           - 'terminate': 입력창 없이, 플레이어가 콘솔에서 fetch('/system/terminate') 로 키를 보낸다 (새 8단계 방식, 2026-11-24 결정 1)
- * @property {[string, string, string]} hints   힌트 1(방향) · 2(탭과 위치) · 3(거의 정답). 주인공 독백으로 보여 준다
+ *           힌트 문구는 여기 두지 않는다. api/_lib/hints.js 에 적으면 플레이어가 열 때 서버가 하나씩 내준다 (F12 로 미리 못 보게)
  * @property {string[]} [taunts]    오답일 때 크롤러 경고 본문 (없으면 content/story.js 의 기본 경고)
  * @property {(el: HTMLElement, ctx: StageContext) => void | (() => void)} mount
  *           퍼즐 영역(el)에 퍼즐을 그린다. 단계를 떠날 때 정리할 게 있으면 정리 함수를 돌려준다

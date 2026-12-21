@@ -1,7 +1,9 @@
+import './styles/tokens.css';
 import './styles/base.css';
 import './styles/stages.css';
 import './styles/prologue.css';
 import './styles/interlude.css';
+import './styles/time-loop.css';
 import { loadProgress, resetProgress, createProgress, saveProgress } from './core/state.js';
 import { isFinished, penaltyMs, TOTAL_STAGES } from './core/game.js';
 import { renderStart } from './screens/start.js';
@@ -13,6 +15,8 @@ import { clearScenes, saveScenes } from './screens/scenes-state.js';
 import { renderStage } from './screens/stage.js';
 import { renderClear } from './screens/clear.js';
 import { renderRanking } from './screens/ranking.js';
+import { renderGameOver } from './screens/gameover.js';
+import { guardStorage } from './core/keep.js';
 
 const app = document.getElementById('app');
 
@@ -25,6 +29,7 @@ const screens = {
   stage: renderStage,
   clear: renderClear,
   ranking: renderRanking,
+  gameover: renderGameOver,
 };
 
 let cleanup = null;
@@ -45,6 +50,7 @@ function go(name) {
 //   ?stage=6        그 단계부터 바로 (서버 없이 개발용 진행을 만든다. 앞 단계 조각은 비어 있다)
 //   ?interlude=after-3  그 이야기 장면부터 (content/interludes.js 의 id). 장면이 끝나면 이어지는 단계로
 //                   (after-N → N+1단계, reveal → 4단계, ending → 클리어 화면, 그 밖은 1단계. ?stage= 를 같이 주면 그 단계)
+//   ?timeloop       시간 조작이 드러난 순간부터 (시간선 연출 → 게임오버). 5단계 화면에서 시작한다
 if (import.meta.env.DEV) {
   const params = new URLSearchParams(location.search);
   const scene = params.get('scene');
@@ -52,8 +58,9 @@ if (import.meta.env.DEV) {
   const after = /^after-(\d)$/.exec(interlude ?? '');
   const stage =
     Number(params.get('stage')) ||
+    (params.has('timeloop') ? 5 : 0) ||
     (after ? Number(after[1]) + 1 : interlude === 'reveal' ? 4 : interlude && interlude !== 'ending' ? 1 : 0);
-  if (params.has('reset') || scene || params.has('stage') || interlude) {
+  if (params.has('reset') || scene || params.has('stage') || params.has('timeloop') || interlude) {
     resetProgress();
     clearPrologue();
     clearScenes();
@@ -77,15 +84,17 @@ if (import.meta.env.DEV) {
       saveProgress(p);
     }
     if (interlude) saveScenes({ seen: [], pending: [interlude], revealed: false });
+    if (params.has('timeloop')) setTimeout(() => window.dispatchEvent(new Event('f12dev:tampered')), 1200);
     history.replaceState(null, '', location.pathname);
   }
 }
 
+guardStorage();
 const progress = loadProgress();
 if (progress) {
   // 진행 중이면 모바일 감지를 하지 않는다.
   // 6단계에서 기기 모드를 켜고 새로고침하면 UA 가 모바일로 바뀌기 때문.
-  go(isFinished(progress) ? 'clear' : 'stage');
+  go(progress.gameOver ? 'gameover' : isFinished(progress) ? 'clear' : 'stage');
 } else if (loadPrologue()) {
   // 프롤로그 도중: 저장된 장면부터 이어 간다 (갇힌 뒤라면 "도망칠 수 없습니다" 연출)
   go('prologue');

@@ -27,15 +27,19 @@ import {
   recordWrong,
   useHint,
   openedHints,
+  restoreHints,
   penaltyMs,
   completeStage,
   isFinished,
   HINT_PENALTY_MIN,
+  HINTS_PER_STAGE,
   WRONG_BEFORE_HINT_SUGGEST,
   TOTAL_STAGES,
 } from '../core/game.js';
 import { loadProgress, resetProgress, saveProgress, getVerifyPayload } from '../core/state.js';
 import { verifyFinal } from '../core/api.js';
+import { syncProgress, claimOf } from '../core/sync.js';
+import { playTimeLoop } from '../ui/time-loop.js';
 import { formatDuration } from '../core/format.js';
 import { DEFAULT_TAUNTS, HINT_SUGGEST, SERVER_DOWN, TOO_MANY_ATTEMPTS, TERMINATE_REJECTED, GAME_UI, BLOG_UI, STAGE_CLEAR, SITE_NAME } from '../content/story.js';
 import { ARCHIVE } from '../content/prologue.js';
@@ -98,6 +102,7 @@ const markGuideSeen = (p) => {
 export function renderStage(root, { go }) {
   const p = loadProgress();
   if (!p) return go('start');
+  if (p.gameOver) return go('gameover');
   if (isFinished(p)) return go('clear');
   const stage = currentStage(p);
   const pieces = piecesOf(p.stage);
@@ -232,7 +237,7 @@ export function renderStage(root, { go }) {
   /** @type {import('../ui/memo-log.js').LogItem[]} */
   const memos = [];
   const labelOf = (speaker) => (speaker === DEFAULT_SPEAKER ? undefined : nameOf(speaker));
-  const hintMemo = (text, i, s = stage) => ({ kind: 'hint', label: GAME_UI.hintLabel(i + 1, s.hints.length), text });
+  const hintMemo = (text, i) => ({ kind: 'hint', label: GAME_UI.hintLabel(i + 1, HINTS_PER_STAGE), text });
   const guideMemos = (s) => s.guide.map(toLine).map(({ speaker, text }) => ({ kind: 'say', label: labelOf(speaker), text }));
 
   const renderRecent = () => {
@@ -244,8 +249,15 @@ export function renderStage(root, { go }) {
     renderRecent();
   };
   memos.push(...guideMemos(stage));
-  openedHints(p).forEach((text, i) => memos.push(hintMemo(text, i)));
+  const savedHints = openedHints(p);
+  savedHints.forEach((text, i) => memos.push(hintMemo(text, i)));
   renderRecent();
+  // 문구가 빠져 있으면(예전에 시작한 판) 다시 받아 기록에 채운다. 못 받아도 게임에는 지장이 없다
+  if (savedHints.length < (p.hints[stage.id] ?? 0)) {
+    restoreHints(p)
+      .then((texts) => texts.slice(savedHints.length).forEach((text, i) => pushMemo(hintMemo(text, savedHints.length + i))))
+      .catch(() => {});
+  }
 
   // ── 8단계: 블로그가 실제 웹사이트처럼 무너진다 (퍼즐 영역은 건드리지 않는다) ──
   const wreckTimers = [];
@@ -313,7 +325,7 @@ export function renderStage(root, { go }) {
     setMenu(false);
     const groups = STAGES.filter((s) => s.id <= stage.id).map((s) => {
       if (s.id === stage.id) return { title: `${s.id}. ${s.title}`, note: BLOG_UI.logNow, current: true, items: memos };
-      const opened = s.hints.slice(0, p.hints[s.id] ?? 0).map((text, i) => hintMemo(text, i, s));
+      const opened = openedHints(p, s.id).map(hintMemo);
       return { title: `${s.id}. ${s.title}`, note: BLOG_UI.logGot(s.id), items: [...guideMemos(s), ...opened] };
     });
     openMemoLog(screen, groups, { title: BLOG_UI.logTitle, sub: BLOG_UI.logSub, close: BLOG_UI.close, empty: BLOG_UI.logEmpty });
@@ -371,10 +383,11 @@ export function renderStage(root, { go }) {
 
   // ── 도움말(힌트): 주인공이 스스로 떠올리는 생각으로, 대사창에 띄운다 ──
   const hintBtn = $('[data-hint]');
+  let hintLoading = false;
   const renderHintButton = () => {
     const used = p.hints[p.stage] ?? 0;
-    const total = stage.hints.length;
-    hintBtn.disabled = used >= total;
+    const total = HINTS_PER_STAGE;
+    hintBtn.disabled = hintLoading || used >= total;
     $('[data-hint-meta]').textContent = GAME_UI.askMeta(used, total, HINT_PENALTY_MIN[used]);
   };
 
@@ -535,6 +548,25 @@ export function renderStage(root, { go }) {
       });
   };
 
+  // ── 시간 조작이 드러났을 때: 시간선으로 빨려 들고 게임오버 (core/sync.js · ui/time-loop.js) ──
+  let timeLoop = null;
+  const loseToTime = () => {
+    if (solved || destroyed || timeLoop) return;
+    solved = true; // 남은 입력·연출을 막는다
+    p.gameOver = true;
+    p.result = null;
+    saveProgress(p);
+    clearInterval(interval);
+    dialogue.skip();
+    activeScene?.destroy();
+    timeLoop = playTimeLoop(screen);
+    timeLoop.done.then(() => {
+      if (!destroyed) go('gameover');
+    });
+  };
+  const stopSync = syncProgress(p, loseToTime);
+  if (import.meta.env.DEV) window.addEventListener('f12dev:tampered', loseToTime, { once: true });
+
   const form = $('[data-form]');
   const onWrong = () => {
     // 입력칸을 잠깐 흔들어 오답을 알린다
@@ -601,11 +633,13 @@ export function renderStage(root, { go }) {
         // 기록용 필드만 골라 넘긴다. 나머지(...rest)를 넘기면 getVerifyPayload 의 정답 필드 이름이 answer → key 로
         // 바뀌었을 때 빈 key 가 플레이어의 key 를 덮어써서 항상 오답이 된다
         const { sessionId, hints, stageTimes } = getVerifyPayload(p, '');
-        return { sessionId, hints, stageTimes };
+        return { sessionId, hints, stageTimes, ...claimOf(p) };
       },
       onResult: ({ status, data }) => {
         if (solved || destroyed) return;
+        if (status === 200 && data?.tampered) return loseToTime();
         if (status === 200 && data?.ok) {
+          if (data.hints) p.hints = data.hints; // 서버가 센 힌트 수가 기준 (감점도 이 값으로 계산됐다)
           // 결과를 넣은 뒤 completeStage 가 저장한다. 최종 키는 저장하지 않는다
           p.result = { finalTime: data.finalTime, rank: data.rank ?? null };
           solve('');
@@ -619,7 +653,7 @@ export function renderStage(root, { go }) {
 
   hintBtn.addEventListener('click', async () => {
     const next = p.hints[p.stage] ?? 0;
-    if (next >= stage.hints.length) return;
+    if (hintLoading || next >= HINTS_PER_STAGE) return;
     const ok = await confirmModal(screen, {
       title: GAME_UI.hintTitle(next + 1),
       body: GAME_UI.hintBody(HINT_PENALTY_MIN[next]),
@@ -627,7 +661,16 @@ export function renderStage(root, { go }) {
       cancel: GAME_UI.cancel,
     });
     if (!ok) return;
-    const text = useHint(p);
+    hintLoading = true;
+    renderHintButton();
+    let text = null;
+    try {
+      text = await useHint(p);
+    } catch {
+      if (!destroyed && !solved) say(GAME_UI.hintFailed);
+    }
+    hintLoading = false;
+    if (destroyed || solved) return;
     renderHintButton();
     tick();
     if (!text) return;
@@ -692,6 +735,9 @@ export function renderStage(root, { go }) {
 
   return () => {
     destroyed = true;
+    stopSync();
+    timeLoop?.destroy();
+    if (import.meta.env.DEV) window.removeEventListener('f12dev:tampered', loseToTime);
     activeScene?.destroy();
     clearInterval(interval);
     clearTimeout(sayTimer);

@@ -3,11 +3,12 @@
 import { normalize } from './hash.js';
 import { saveProgress } from './state.js';
 import { checkAnswer, recordWrong, WRONG_BEFORE_HINT_SUGGEST } from './answer.js';
-import { HINT_PENALTY_MIN, penaltyMsFromHints, countHints } from './rules.js';
+import { HINT_PENALTY_MIN, HINTS_PER_STAGE, penaltyMsFromHints, countHints } from './rules.js';
+import { requestHintText } from './api.js';
 import { STAGES } from '../stages/index.js';
 
 // 정답 확인·오답 집계는 answer.js 로 옮겼다. 기존 import 경로를 유지하려고 다시 내보낸다.
-export { HINT_PENALTY_MIN, checkAnswer, recordWrong, WRONG_BEFORE_HINT_SUGGEST };
+export { HINT_PENALTY_MIN, HINTS_PER_STAGE, checkAnswer, recordWrong, WRONG_BEFORE_HINT_SUGGEST };
 
 export const TOTAL_STAGES = STAGES.length;
 
@@ -21,20 +22,39 @@ export function recoveryPercent(p) {
   return Math.round(((p.stage - 1) / TOTAL_STAGES) * 100);
 }
 
-/** 다음 힌트를 열고 그 문구를 돌려준다. 이미 3개 다 썼으면 null. */
-export function useHint(p) {
-  const stage = currentStage(p);
-  const used = p.hints[p.stage] ?? 0;
-  if (!stage || used >= stage.hints.length) return null;
-  p.hints[p.stage] = used + 1;
-  saveProgress(p);
-  return stage.hints[used];
+/**
+ * 다음 힌트를 서버에서 받아 온다. 이미 다 썼으면 null. 못 받으면 에러를 던지고 감점하지 않는다.
+ * @returns {Promise<string | null>}
+ */
+export async function useHint(p) {
+  const id = p.stage; // 기다리는 사이 단계가 넘어가도 요청한 단계에 적는다
+  const used = p.hints[id] ?? 0;
+  if (!currentStage(p) || used >= HINTS_PER_STAGE) return null;
+  const { text } = await requestHintText({ sessionId: p.sessionId, stage: id, index: used });
+  p.hints[id] = used + 1;
+  rememberHint(p, id, used, text);
+  return text;
 }
 
-/** 현재 단계에서 이미 연 힌트 문구들 */
-export function openedHints(p) {
-  const stage = currentStage(p);
-  return stage ? stage.hints.slice(0, p.hints[p.stage] ?? 0) : [];
+function rememberHint(p, id, index, text) {
+  p.hintTexts ??= {};
+  (p.hintTexts[id] ??= [])[index] = text;
+  saveProgress(p);
+}
+
+/** 연 힌트인데 문구가 없으면(문구를 저장하기 전에 시작한 판) 다시 받아 온다. 감점은 늘지 않는다 */
+export async function restoreHints(p, id = p.stage) {
+  for (let i = 0; i < Math.min(p.hints[id] ?? 0, HINTS_PER_STAGE); i++) {
+    if (p.hintTexts?.[id]?.[i]) continue;
+    const { text } = await requestHintText({ sessionId: p.sessionId, stage: id, index: i });
+    rememberHint(p, id, i, text);
+  }
+  return openedHints(p, id);
+}
+
+/** 이미 연 힌트 문구들 (기본: 현재 단계) */
+export function openedHints(p, id = p.stage) {
+  return (p.hintTexts?.[id] ?? []).filter(Boolean);
 }
 
 export function totalHintsUsed(p) {

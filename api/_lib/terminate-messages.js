@@ -12,6 +12,8 @@ export const TERMINATE_MESSAGES = {
   invalidSession: '아직 문을 열 수 없습니다. 이 요청을 보낸 접속자를 확인할 수 없습니다.',
   /** 본문을 못 읽음 (JSON.stringify 를 빠뜨렸거나 key 가 없음) */
   invalidBody: '요청을 읽을 수 없습니다. 본문은 JSON.stringify({ key: "..." }) 모양이어야 합니다.',
+  /** 시간 조작이 드러남 (GAME OVER) */
+  tampered: '기록된 시간이 서버와 일치하지 않습니다. 이 접속자를 시간선에서 제외합니다.',
   /** 오답 횟수 초과 */
   tooManyAttempts: '비정상 종료 시도가 너무 많습니다. 이 접속자의 종료 요청을 차단합니다.',
 };

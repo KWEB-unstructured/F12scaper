@@ -11,6 +11,7 @@
 | 프롤로그 끝에서 "다시 시도"만 계속 뜬다 (게임 시작 불가) | Vercel → Logs 에서 `/api/start` 의 `[api/start]` 줄 | ① **Supabase 일시정지**: 로그에 521·`fetch failed`. Supabase 대시보드 → 프로젝트 → **Restore** (몇 분). ② 키 문제: `Invalid API key` → 2절 키 교체 확인 |
 | 8단계에서 `500 final_answer_not_configured` | Vercel → Settings → Environment Variables | Production 에 `FINAL_ANSWER` 가 없다. 넣고 **Redeploy** |
 | 8단계에서 `500 db_error` | Logs 의 `[api/verify]` 줄 | 함수 `finish_session` 이 없으면 `Could not find the function` → [migrations/002](../supabase/migrations/002_finish_session.sql) 실행. 그 밖은 일시정지와 같은 대응 |
+| "아무것도 안 고쳤는데 게임오버래요" | `select nickname, started_at, tampered_at, checkpoints from sessions where tampered_at is not null order by tampered_at desc;` | 판정 기준은 [contracts.md](contracts.md) `/api/progress`. 잘못 걸린 게 맞으면 그 플레이어는 "처음부터 다시"로만 이어 갈 수 있다. 여러 명이면 기준을 다시 본다 |
 | "정답을 넣었는데 오답이래요" | — | 최종 키가 바뀌었는데 Redeploy 를 안 했거나, 플레이어가 조합을 틀렸다. 대소문자·앞뒤 공백은 서버가 무시한다 |
 | "입력이 차단됐어요" (429) | — | 그 세션에서 최종 키를 50번 넘게 틀렸다. 그 세션은 끝까지 막힌다. ☰ → 처음부터 다시 (기록도 처음부터) |
 | 랭킹이 비어 있다 / 이상하다 | `/api/ranking` 직접 열기 | `mock: true` 가 보이면 Production 환경변수가 빠진 것. 500 이면 일시정지 |

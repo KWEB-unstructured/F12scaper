@@ -1,0 +1,196 @@
+/* 담당: 정씨 · 시간선 연출 (ui/time-loop.js). 터미널 세계의 토큰만 쓴다 (docs/design-system.md)
+   겹치는 순서: 시간선 캔버스 < 빨려 드는 화면(.tl-sucked) < 글자 */
+.tl {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-takeover);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: rgb(5 7 10 / 0.72);
+  color: var(--fg);
+  text-align: center;
+}
+.tl > * {
+  grid-area: 1 / 1;
+}
+.tl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+}
+.tl-ask {
+  max-width: 20em;
+  padding: 0 var(--space-5);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--danger);
+}
+.tl-clock {
+  z-index: 1;
+  visibility: hidden;
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tl-clock.is-null {
+  color: var(--danger);
+}
+.tl-skip {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.tl-skip:hover {
+  color: var(--fg);
+}
+
+/* ① 들킴: 보던 화면이 색이 빠진 채 지직거리며 멈춘다 */
+.game.tl-caught {
+  filter: grayscale(0.8) contrast(1.2);
+  animation: tl-jolt 0.5s steps(2) 3;
+}
+@keyframes tl-jolt {
+  25% {
+    transform: translate(-5px, 2px);
+  }
+  50% {
+    transform: translate(4px, -3px);
+  }
+  75% {
+    transform: translate(-2px, 3px);
+  }
+}
+
+/* ② 시간선: 보던 화면이 가운데 소실점으로 돌며 접혀 든다 (막보다 위에 그려야 보인다) */
+.game.tl-sucked {
+  z-index: calc(var(--z-takeover) + 1);
+  overflow: hidden;
+  pointer-events: none;
+  animation: tl-suck 2.6s var(--ease-suck) forwards;
+}
+@keyframes tl-suck {
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(420deg) scale(0);
+    border-radius: 50%;
+    opacity: 0;
+  }
+}
+.tl.is-falling {
+  background: var(--bg);
+}
+.tl.is-falling .tl-canvas {
+  visibility: visible;
+}
+.tl.is-falling .tl-clock {
+  visibility: visible;
+  animation: tl-appear 0.6s linear 1.9s both;
+}
+.tl.is-falling .tl-ask {
+  visibility: hidden;
+}
+@keyframes tl-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ③ 끝: 브라운관이 꺼지고 GAME OVER */
+.tl.is-off {
+  background: #000;
+}
+.tl.is-off .tl-canvas,
+.tl.is-off .tl-clock {
+  animation: tl-crt-off 1.1s ease-in forwards;
+}
+@keyframes tl-crt-off {
+  45% {
+    transform: scale(1, 0.006);
+    filter: brightness(4);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.02, 0.006);
+    filter: brightness(6);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0, 0);
+    opacity: 0;
+  }
+}
+.tl-over {
+  position: relative;
+  font-size: clamp(3rem, 12vw, 8.5rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fg);
+  animation: tl-over 0.5s steps(4) both;
+}
+.tl-over::before,
+.tl-over::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0.75;
+  mix-blend-mode: screen;
+  animation: tl-split 2.6s steps(1) infinite;
+}
+.tl-over::before {
+  color: var(--glitch-a);
+  --shift: -5px;
+}
+.tl-over::after {
+  color: var(--glitch-b);
+  --shift: 5px;
+}
+@keyframes tl-over {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+@keyframes tl-split {
+  0% {
+    transform: translateX(var(--shift));
+  }
+  8% {
+    transform: translateX(calc(var(--shift) * -2));
+    clip-path: inset(30% 0 35% 0);
+  }
+  14%,
+  100% {
+    transform: translateX(calc(var(--shift) * 0.4));
+    clip-path: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game.tl-caught,
+  .tl.is-falling .tl-clock,
+  .tl.is-off .tl-canvas,
+  .tl.is-off .tl-clock,
+  .tl-over,
+  .tl-over::before,
+  .tl-over::after {
+    animation: none;
+  }
+  .game.tl-sucked {
+    animation: none;
+    opacity: 0;
+  }
+  .tl.is-off .tl-canvas,
+  .tl.is-off .tl-clock {
+    opacity: 0;
+  }
+}

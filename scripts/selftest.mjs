@@ -1,6 +1,6 @@
 // 코어 로직 자체 점검: npm run selftest
 // 해시(Node), 진행 저장(손상 데이터 복구), 4·7단계 조각이 answerHash 와 맞는지 확인한다.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { hashAnswer, normalize } from '../src/core/hash.js';
@@ -49,12 +49,58 @@ for (const [label, raw] of [
   ['배열', '[]'],
   ['null', 'null'],
 ]) {
-  await test(`손상된 저장 → 초기화 (${label})`, () => {
+  await test(`손상된 저장, 사본도 없음 → 초기화 (${label})`, () => {
+    state.resetProgress();
     store.set(KEY, raw);
     assert.equal(state.loadProgress(), null);
     assert.equal(store.has(KEY), false);
   });
+  await test(`손상된 저장, 사본 있음 → 되살림 (${label})`, () => {
+    const p = state.createProgress({ sessionId: 's9', nickname: 'n', startedAt: 'x' });
+    store.set(KEY, raw);
+    assert.equal(state.loadProgress().sessionId, p.sessionId);
+    assert.equal(JSON.parse(store.get(KEY)).sessionId, p.sessionId);
+  });
 }
+
+await test('저장을 지워도 되살아나지만, resetProgress 뒤에는 안 되살아남', () => {
+  state.createProgress({ sessionId: 's', nickname: 'n', startedAt: 'x' });
+  store.clear();
+  assert.equal(state.loadProgress().sessionId, 's');
+  state.resetProgress();
+  assert.equal(state.loadProgress(), null);
+});
+
+await test('서버용 정답 해시 = 단계 파일의 answerHash', async () => {
+  const { ANSWER_HASHES } = await import('../api/_lib/answer-hashes.js');
+  const { STAGES } = await import('../src/stages/index.js');
+  assert.deepEqual(Object.values(ANSWER_HASHES), STAGES.slice(0, 7).map((s) => s.answerHash));
+});
+
+await test('서버 코드(api/)가 화면 코드(src/stages·screens·ui)를 불러오지 않음', () => {
+  const dir = new URL('../api/', import.meta.url);
+  for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js'))) {
+    const code = readFileSync(new URL(String(f).replaceAll('\\', '/'), dir), 'utf8');
+    assert.equal(/from '[^']*src\/(stages|screens|ui)\//.test(code), false, f);
+  }
+});
+
+await test('도움말: 단계마다 개수가 감점표와 같고, 문구가 브라우저로 가는 코드(src·public)에 없음', async () => {
+  const { HINTS } = await import('../api/_lib/hints.js');
+  const { HINTS_PER_STAGE } = await import('../src/core/rules.js');
+  const { STAGES } = await import('../src/stages/index.js');
+  assert.deepEqual(Object.keys(HINTS).map(Number), STAGES.map((s) => s.id));
+  const root = new URL('../', import.meta.url);
+  const client = ['src', 'public'].flatMap((dir) =>
+    readdirSync(new URL(`${dir}/`, root), { recursive: true })
+      .filter((f) => /\.(js|css|html)$/.test(f))
+      .map((f) => readFileSync(new URL(`${dir}/${String(f).replaceAll('\\', '/')}`, root), 'utf8')),
+  ).join('\n');
+  for (const [id, list] of Object.entries(HINTS)) {
+    assert.equal(list.length, HINTS_PER_STAGE, `${id}단계`);
+    for (const text of list) assert.equal(client.includes(text.slice(0, 24)), false, `${id}단계 도움말이 클라이언트에 있음`);
+  }
+});
 
 await test('resetProgress: 저장과 role 쿠키 삭제', () => {
   state.createProgress({ sessionId: 's', nickname: 'n', startedAt: 'x' });

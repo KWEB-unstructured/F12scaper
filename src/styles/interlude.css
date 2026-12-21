@@ -5,7 +5,7 @@
 .il {
   position: fixed;
   inset: 0;
-  z-index: 15;
+  z-index: var(--z-scene);
   display: grid;
   place-items: center;
   padding: var(--space-7) var(--gutter) 13em;

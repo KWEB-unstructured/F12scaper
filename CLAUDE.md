@@ -1,6 +1,6 @@
 # F12 이스케이프 — 작업 규칙
 
-브라우저 개발자 도구로 푸는 웹 방탈출 게임. 기획 요약은 [docs/spec.md](docs/spec.md), 모듈·API 계약은 [docs/contracts.md](docs/contracts.md).
+브라우저 개발자 도구로 푸는 웹 방탈출 게임. 기획 요약은 [docs/spec.md](docs/spec.md), 모듈·API 계약은 [docs/contracts.md](docs/contracts.md), 색·글자·부품은 [docs/design-system.md](docs/design-system.md).
 
 ## 스택
 - 프론트: Vite + Vanilla JS(ES 모듈) + 일반 CSS. JSDoc 으로 타입을 적는다.

@@ -12,7 +12,12 @@ const MASTER = 0.35;
 let ctx = null;
 /** @type {GainNode | null} */
 let master = null;
-let muted = localStorage.getItem(MUTE_KEY) === '1';
+let muted = false;
+try {
+  muted = localStorage.getItem(MUTE_KEY) === '1';
+} catch {
+  /* 저장이 막힌 브라우저: 켜진 채로 시작한다 (여기서 멈추면 게임 전체가 안 뜬다) */
+}
 /** @type {AudioBuffer | null} */
 let noiseBuf = null;
 
@@ -90,7 +95,11 @@ export const soundIcon = (off) =>
 /** @param {boolean} value */
 export function setMuted(value) {
   muted = value;
-  localStorage.setItem(MUTE_KEY, value ? '1' : '0');
+  try {
+    localStorage.setItem(MUTE_KEY, value ? '1' : '0');
+  } catch {
+    /* 이번 접속 동안만 유지 */
+  }
   if (master && ctx) master.gain.setTargetAtTime(value ? 0 : MASTER, ctx.currentTime, 0.05);
 }
 

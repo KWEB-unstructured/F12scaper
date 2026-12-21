@@ -30,7 +30,9 @@ export function renderRanking(root, { go }) {
 
   const $ = (sel) => root.querySelector(sel);
   const make = (tag, props) => Object.assign(document.createElement(tag), props);
-  const result = loadProgress()?.result;
+  const saved = loadProgress();
+  const over = saved?.gameOver === true;
+  const result = over ? null : saved?.result;
   const myRank = result?.rank;
 
   // 내 기록이 있으면 표 위에 한 줄로 보여 준다
@@ -40,8 +42,8 @@ export function renderRanking(root, { go }) {
   }
 
   const back = $('[data-back]');
-  back.textContent = result ? '내 기록으로 돌아가기' : '처음 화면으로';
-  back.addEventListener('click', () => go(loadProgress()?.result ? 'clear' : 'start'));
+  back.textContent = result || over ? '내 기록으로 돌아가기' : '처음 화면으로';
+  back.addEventListener('click', () => go(over ? 'gameover' : result ? 'clear' : 'start'));
 
   let alive = true;
   getRanking()
