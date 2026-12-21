@@ -224,5 +224,6 @@ export const TRAPPED = {
   /** 프롤로그 끝에서 /api/start 실패 */
   nicknameRejected: '이 이름은 사용할 수 없습니다. 다른 이름을 입력하세요.',
   startFailed: '서버에 연결하지 못했습니다.',
+  tooManyStarts: '이 네트워크에서 게임을 너무 많이 시작했습니다. 한 시간 안에 다시 열립니다.',
   retry: '다시 시도',
 };

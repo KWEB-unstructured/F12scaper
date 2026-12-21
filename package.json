@@ -12,7 +12,7 @@
     "selftest": "node scripts/selftest.mjs"
   },
   "devDependencies": {
-    "vite": "^8.3.5"
+    "vite": "^8.4.5"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0"

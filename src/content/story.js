@@ -50,6 +50,8 @@ export const GAME_UI = {
   hintBody: (min) => `도움말을 열면 기록에 ${min}분이 더해집니다.`,
   hintOk: '도움말 열기',
   hintFailed: '생각이 이어지지 않아. 잠시 뒤에 다시 떠올려 보자. (기록에 시간은 더해지지 않았어)',
+  /** 진행 저장의 stage·조각을 고쳐서 서버가 진짜 단계로 되돌렸을 때 */
+  stageRestored: '저장된 값을 고쳐 봐도 제자리로 돌아오네. 풀었는지는 서버가 따로 확인하나 봐.',
   hintLabel: (n, total) => `도움말 ${n}/${total}`,
   menu: '메뉴',
   reset: '처음부터 다시',

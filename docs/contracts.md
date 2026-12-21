@@ -143,7 +143,8 @@ export default {
 세션을 만들고 서버 시각으로 시작 시각을 기록.
 - 요청: `{ "nickname": "익명" }` (1~16자)
 - 201: `{ "sessionId": "uuid", "startedAt": "2026-11-04T02:17:53.155Z" }`
-- 400: `{ "error": "invalid_nickname" }` (길이, 비속어)
+- 400: `{ "error": "invalid_nickname" }` (길이, 비속어, 제작진 사칭, 안 보이는 글자·번지는 글자. [api/_lib/profanity.js](../api/_lib/profanity.js))
+- 429: `{ "error": "too_many_starts" }` — 같은 IP 에서 1시간에 100번 초과 ([migrations/005](../supabase/migrations/005_rate_limit.sql) 를 돌린 뒤부터)
 
 ### GET /api/stage5
 5단계 퍼즐용. **항상 실패 상태 코드**를 보내지만 본문·헤더에 단서를 담는다. 화면(`src/stages/stage5.js`)은 `res.ok` 만 보고 본문을 읽지 않는다.
@@ -160,15 +161,15 @@ export default {
 ### POST /api/progress
 단계 화면을 그릴 때마다 진행 저장을 서버 기록과 맞춰 본다 ([src/core/sync.js](../src/core/sync.js)).
 - 요청: `{ "sessionId", "startedAt", "stage", "fragments" }` (진행 저장 값 그대로)
-- 200: `{ "ok": true }` 또는 `{ "ok": false, "tampered": true }` → 시간선 연출 → 게임오버
+- 200: `{ "ok": true, "stage": 4 }` 또는 `{ "ok": false, "tampered": true }` → 시간선 연출 → 게임오버
+- `stage` 는 조각의 해시가 1단계부터 이어서 맞는 데까지로 계산한 진짜 단계 (1~8). 화면의 단계와 다르면 화면이 그 단계로 옮긴다. `stage` 숫자나 조각을 고쳐 본 플레이어는 게임오버가 아니라 제자리로 돌아온다 (mock 에는 `stage` 가 없다)
 - 400: `invalid_body` | `invalid_session` · 500: `db_error`. 에러·통신 실패로는 게임을 막지 않는다.
 
 조작으로 보는 것 (정상 플레이에서 나올 수 없는 것만. 한 번 걸린 세션은 되돌아오지 않는다)
 1. `startedAt` 이 `sessions.started_at` 과 다르다
-2. 풀지 않은 단계를 풀었다고 한다 (조각의 해시가 안 맞음)
-3. 시작한 지 5분이 안 된 세션이 5단계 이상을 한꺼번에 가져온다 (다 푼 뒤 새 세션으로 바꿔치기)
+2. 시작한 지 5분이 안 된 세션이 5단계 이상을 한꺼번에 가져온다 (다 푼 뒤 새 세션으로 바꿔치기)
 
-애매하면 게임오버가 아니라 **랭킹에서만 뺀다**: 통과 기록이 빠진 단계가 있다 · 단계 사이가 1.5초보다 짧다 · `startedAt` 을 보내지 않는 예전 화면.
+애매하면 게임오버가 아니라 **랭킹에서만 뺀다**: 통과 기록이 빠진 단계가 있다 · 서버가 잰 단계 사이가 10초보다 짧다 · `startedAt` 을 보내지 않는 예전 화면.
 
 ### POST /system/terminate (= POST /api/verify)
 최종 키 검증 + 기록 계산. 8단계에서 **플레이어가 콘솔로 직접** 보낸다 (2026-11-24 결정 1).
@@ -200,12 +201,12 @@ export default {
 - stageTimes: 키는 1~8, 값은 0 이상 정수. 기록용으로 저장만 하고 finalTime 계산에는 쓰지 않는다. key 는 200자 이하.
 - sessionId 가 없거나, uuid 모양이 아니거나, DB 에 없으면 400 `invalid_session`.
 - 처리 순서: 요청 검사 → 세션 조회 → 이미 클리어했으면 저장된 결과 → 오답 제한(429) → 오답 기록 또는 클리어 처리. DB 쪽은 함수 `finish_session_v2` 하나(한 트랜잭션)로 처리하고, 같은 세션의 동시 요청은 행 잠금으로 하나씩 처리된다.
-- 이상 기록: 시작(`sessions.started_at`)부터 **5분** 안에 클리어하면 기록은 저장하되 랭킹에 넣지 않고 `rank: null`. (2026-11-26 1분 → 5분)
+- 이상 기록: 시작(`sessions.started_at`)부터 **10분** 안에 클리어하면 기록은 저장하되 랭킹에 넣지 않고 `rank: null`. (2026-11-26 1분 → 5분, 2026-12-21 5분 → 10분)
 
 알려진 한계
 - 플레이어가 fetch 대신 XHR 등으로 보내면 화면이 세션 정보를 못 붙여 400 `invalid_session` 이 된다. 힌트 3이 fetch 를 분명히 알려 준다.
 - 저장소가 공개라서 GitHub 에서 힌트 문구와 1~7단계 조각을 읽을 수 있다. 브라우저 F12 로는 안 보인다.
-- 정답을 미리 아는 사람이 천천히 다시 풀면 좋은 기록을 남길 수 있다. 새 세션을 따로 만들어 그쪽으로 힌트를 받는 것도 막지 못한다.
+- 정답을 미리 아는 사람이 10분을 기다려 다시 풀거나 스크립트로 요청을 흉내 내면 좋은 기록을 남길 수 있다. 이상한 기록은 [operations.md](operations.md) 4절대로 지운다. 새 세션을 따로 만들어 그쪽으로 힌트를 받는 것도 막지 못한다.
 
 ### GET /api/ranking
 - 200: `{ "rankings": [{ "rank": 1, "nickname": "익명", "finalTime": 1820000, "hintsUsed": 0 }] }` (상위 50명, finalTime 오름차순)
@@ -218,7 +219,7 @@ export default {
 - 요청: `{ "message": "1~1000자", "rating": 1~5 | null, "page": "start" | "clear", "sessionId": "uuid" | null, "website": "" }`
 - 201: `{ "ok": true }` (mock 이면 `mock: true`)
 - 400: `{ "error": "invalid_feedback" }` — 빈 의견·1000자 초과·보이지 않는 문자(줄바꿈·탭 제외)·page·rating 범위
-- 429: `{ "error": "too_many_feedback" }` — 한 세션 1시간에 5개, 전체 1시간에 300개 초과
+- 429: `{ "error": "too_many_feedback" }` — 1시간에 한 세션 5개, 한 IP 20개, 전체 300개 초과
 - `website` 는 사람 눈에 안 보이는 입력칸. 값이 있으면 봇으로 보고 201 만 주고 저장하지 않는다
 - `sessionId` 가 없거나 지워진 세션이면 세션 없이 저장한다
 
@@ -226,6 +227,7 @@ export default {
 - `sessions(id, nickname, started_at, finished_at, hints_used, wrong_attempts, stage_times, final_time, server_hints, checkpoints, tampered_at)`
 - `rankings(session_id, nickname, final_time, hints_used, created_at)`
 - `feedback(id, created_at, session_id, page, rating, message)` ([migrations/003](../supabase/migrations/003_feedback.sql)). 세션을 지워도 의견은 남는다 (`on delete set null`)
+- `rate_limits(key, window_start, hits)` · 함수 `hit_rate_limit` ([migrations/005](../supabase/migrations/005_rate_limit.sql)): IP 별 횟수 제한. IP 원문은 저장하지 않는다. 005 를 안 돌린 DB 에서는 제한 없이 동작한다
 - RLS 켜고 정책 없음 → service_role(서버)만 접근.
 - 함수 `finish_session(...)` ([migrations/002](../supabase/migrations/002_finish_session.sql)): `/api/verify` 의 DB 처리. 실행 권한은 service_role 만.
 - 함수 `record_hint` · `check_progress` · `finish_session_v2` ([migrations/004](../supabase/migrations/004_anti_tamper.sql)): 힌트 기록, 조작 검사, 최종 키 처리. 004 를 안 돌린 DB 에서는 API 가 예전 `finish_session` 으로 처리한다 (조작 검사 없음).

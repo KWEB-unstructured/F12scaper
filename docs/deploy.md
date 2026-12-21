@@ -19,7 +19,7 @@
    -- 함수 실행 권한이 service_role 에만 있는지 (anon, authenticated 가 없어야 한다)
    select grantee from information_schema.routine_privileges where routine_name = 'finish_session';
    ```
-4. 같은 방법으로 [003_feedback.sql](../supabase/migrations/003_feedback.sql), [004_anti_tamper.sql](../supabase/migrations/004_anti_tamper.sql) 도 번호 순서대로 **Run**. 004 확인:
+4. 같은 방법으로 [003_feedback.sql](../supabase/migrations/003_feedback.sql), [004_anti_tamper.sql](../supabase/migrations/004_anti_tamper.sql), [005_rate_limit.sql](../supabase/migrations/005_rate_limit.sql) 도 번호 순서대로 **Run**. 004 확인:
    ```sql
    -- 세 줄이 나오면 끝
    select routine_name from information_schema.routines
@@ -60,7 +60,7 @@ DB 는 Production 과 Preview 가 같은 프로젝트를 쓴다. 한 번만 하�
 | `https://f12scaper.vercel.app/api/stage5` | 403, 본문에 `maintenance` |
 | `https://f12scaper.vercel.app/system/terminate` (브라우저 주소창 = GET) | 405 `method_not_allowed` (rewrite 가 동작한다는 뜻. 404 면 vercel.json 이 적용 안 된 것) |
 | Vercel → Settings → Cron Jobs | `/api/ranking` 이 보임 |
-| 실제로 한 판 (시작 → 8단계 → 클리어 → 랭킹) | Supabase 의 `sessions`·`rankings` 에 줄이 생기고 랭킹 화면에 보인다. 5분 안에 깨면 `rankings` 에는 없다 |
+| 실제로 한 판 (시작 → 8단계 → 클리어 → 랭킹) | Supabase 의 `sessions`·`rankings` 에 줄이 생기고 랭킹 화면에 보인다. 10분 안에 깨면 `rankings` 에는 없다 |
 
 ## 5. 위조 요청 테스트
 

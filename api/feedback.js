@@ -4,10 +4,12 @@
 // 표는 supabase/migrations/003_feedback.sql. 읽기는 Supabase Table Editor 나 supabase/queries/feedback.sql
 import { allowMethod, badRequest, readJsonBody } from './_lib/http.js';
 import { hasDb, db } from './_lib/supabase.js';
+import { isOverLimit } from './_lib/rate-limit.js';
 
 const MAX_MESSAGE = 1000;
 const PAGES = ['start', 'clear'];
 const PER_SESSION_PER_HOUR = 5; // 한 판(세션)에서 한 시간에 보낼 수 있는 수
+const PER_IP_PER_HOUR = 20; // 접속자 한 명(IP). 혼자서 아래 전체 합계를 다 채워 남의 의견까지 막지 못하게
 const ALL_PER_HOUR = 300; // 전체 합계. 누가 자동으로 쏟아부어도 DB 가 버티게
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // 줄바꿈·탭은 허용하고, 그 밖의 보이지 않는 문자(제어·서식 문자)는 막는다
@@ -38,7 +40,8 @@ export default async function handler(req, res) {
 
   if (!hasDb()) return res.status(201).json({ ok: true, mock: true });
 
-  // 보내는 양 제한: 지난 1시간 동안 전체·이 세션이 보낸 수
+  // 보내는 양 제한: 지난 1시간 동안 이 접속자·전체·이 세션이 보낸 수
+  if (await isOverLimit(req, 'feedback', PER_IP_PER_HOUR)) return res.status(429).json({ error: 'too_many_feedback' });
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();
   const all = await db().from('feedback').select('id', { count: 'exact', head: true }).gte('created_at', hourAgo);
   if (all.error) return dbError(res, all.error);

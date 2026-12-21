@@ -99,6 +99,9 @@ const markGuideSeen = (p) => {
   }
 };
 
+/** 서버가 단계를 되돌린 직후인지. 새로 그린 화면에서 한마디 하고 지운다 */
+let stageRestored = false;
+
 export function renderStage(root, { go }) {
   const p = loadProgress();
   if (!p) return go('start');
@@ -564,7 +567,16 @@ export function renderStage(root, { go }) {
       if (!destroyed) go('gameover');
     });
   };
-  const stopSync = syncProgress(p, loseToTime);
+  // ── stage·조각을 고쳤을 때: 게임오버가 아니라 서버가 확인한 단계로 옮긴다 ──
+  const restoreStage = (stageNo) => {
+    if (solved || destroyed) return;
+    p.stage = stageNo;
+    p.stageEnteredAt = Date.now();
+    saveProgress(p);
+    stageRestored = true;
+    go('stage');
+  };
+  const stopSync = syncProgress(p, loseToTime, restoreStage);
   if (import.meta.env.DEV) window.addEventListener('f12dev:tampered', loseToTime, { once: true });
 
   const form = $('[data-form]');
@@ -719,6 +731,10 @@ export function renderStage(root, { go }) {
   });
 
   renderHintButton();
+  if (stageRestored) {
+    stageRestored = false;
+    say(GAME_UI.stageRestored);
+  }
   // 시작 대사는 이어 트는 장면·퍼즐이 튼 장면(4단계 반전 등)이 끝난 뒤에
   sceneChain.then(() => {
     if (destroyed || solved) return;
