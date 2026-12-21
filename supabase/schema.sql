@@ -43,3 +43,12 @@ create table if not exists public.feedback (
 create index if not exists feedback_created_at_idx on public.feedback (created_at desc);
 create index if not exists feedback_session_idx on public.feedback (session_id);
 alter table public.feedback enable row level security;
+
+-- 접속자별 요청 횟수 (migrations/005). /api/start·/api/feedback 만 쓴다
+create table if not exists public.rate_limits (
+  key          text primary key,
+  window_start timestamptz not null default now(),
+  hits         integer not null default 1
+);
+create index if not exists rate_limits_window_idx on public.rate_limits (window_start);
+alter table public.rate_limits enable row level security;

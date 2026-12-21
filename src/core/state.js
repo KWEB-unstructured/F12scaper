@@ -74,7 +74,10 @@ function isValidProgress(p) {
 export function loadProgress() {
   return keepGet(KEY, (raw) => {
     const data = JSON.parse(raw);
-    return isValidProgress(data) ? data : null;
+    if (!isValidProgress(data)) return null;
+    // 9(클리어)인데 결과가 없으면 stage 숫자만 고친 것이다. 마지막 단계로 두면 서버가 진짜 단계로 되돌린다 (core/sync.js)
+    if (data.stage === 9 && !data.result) data.stage = 8;
+    return data;
   });
 }
 

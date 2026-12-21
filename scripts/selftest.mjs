@@ -77,6 +77,23 @@ await test('서버용 정답 해시 = 단계 파일의 answerHash', async () => 
   assert.deepEqual(Object.values(ANSWER_HASHES), STAGES.slice(0, 7).map((s) => s.answerHash));
 });
 
+await test('닉네임: 욕설·사칭·안 보이는 글자는 막고, 평범한 이름은 통과', async () => {
+  const { cleanNickname, isAllowedNickname } = await import('../api/_lib/profanity.js');
+  const ok = (name) => isAllowedNickname(cleanNickname(name));
+  const good = ['허두', '김민서', '아아', '익명', '시바견', '새끼고양이', '졸라맨', 'badminton', 'admin이될래', '홍 길동', 'ㅋㅋㅋ', '❤️', '★', '^^', '1', 'José', 'สวัสดีชั้น', '한글'.normalize('NFD'), '개발자', '<img src=x>'];
+  const bad = ['', '   ', '\u3164', '\u2800', '\uFE0F', '\u0301', 'a\u200Bb', 'a\u3164', 'a' + '\u0316\u0317\u0318\u0319', '\u202Eabc', '\u1109\u1107', '\uFFA1',
+    '운영자', '운 영 자', 'GM관리자', 'Admin', 'admin1', 'ａｄｍｉｎ', 'ㅅㅂ', '씌발', '시a발', '시1발', 'f.u.c.k', 'ｆｕｃｋ', 'f시u시c시k', '가'.repeat(17)];
+  for (const name of good) assert.equal(ok(name), true, `막힘: ${name}`);
+  for (const name of bad) assert.equal(ok(name), false, `통과됨: ${JSON.stringify(name)}`);
+});
+
+await test('진행 확인: 조각이 이어서 맞는 데까지만 풀었다고 본다 (stage 숫자는 안 믿는다)', async () => {
+  const { readClaim, stageOf } = await import('../api/_lib/progress.js');
+  const claim = await readClaim({ startedAt: '2026-01-01T00:00:00Z', stage: 8, fragments: { 1: '틀린 조각' } });
+  assert.equal(stageOf(claim), 1);
+  assert.deepEqual(claim.p_valid, []);
+});
+
 await test('서버 코드(api/)가 화면 코드(src/stages·screens·ui)를 불러오지 않음', () => {
   const dir = new URL('../api/', import.meta.url);
   for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js'))) {

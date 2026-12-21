@@ -33,7 +33,7 @@ export function requestHintText(payload) {
   return request('hint', { method: 'POST', body: JSON.stringify(payload) });
 }
 
-/** 진행 확인 (core/sync.js) @returns {Promise<{ ok: boolean, tampered?: true }>} */
+/** 진행 확인 (core/sync.js) @returns {Promise<{ ok: boolean, tampered?: true, stage?: number }>} */
 export function sendProgress(payload) {
   return request('progress', { method: 'POST', body: JSON.stringify(payload) });
 }

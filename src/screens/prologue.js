@@ -698,14 +698,14 @@ export function renderPrologue(root, { go }) {
       go('stage');
     } catch (err) {
       if (!alive) return;
-      showRetry(voidEl, err.status === 400);
+      showRetry(voidEl, err.status === 400, err.status === 429 ? TRAPPED.tooManyStarts : TRAPPED.startFailed);
     }
   }
 
   /** /api/start 실패: 이름 거절이면 이름을 다시 받고, 아니면 다시 시도 버튼 */
-  function showRetry(container, rejected) {
+  function showRetry(container, rejected, failed) {
     const form = make('form', { className: 'pl-retry' });
-    form.append(make('p', { className: 'error', textContent: rejected ? TRAPPED.nicknameRejected : TRAPPED.startFailed }));
+    form.append(make('p', { className: 'error', textContent: rejected ? TRAPPED.nicknameRejected : failed }));
     let input = null;
     if (rejected) {
       input = make('input', { name: 'nickname', maxLength: 16, required: true, autocomplete: 'off', value: '' });

@@ -10,10 +10,10 @@ import { hasDb, db } from './_lib/supabase.js';
 import { TERMINATE_MESSAGES as MSG } from './_lib/terminate-messages.js';
 import { normalize } from '../src/core/hash.js';
 import { penaltyMsFromHints, countHints, HINT_PENALTY_MIN } from '../src/core/rules.js';
-import { readClaim, isMissingFunction, UUID_RE, MIN_RANKED_MS } from './_lib/progress.js';
+import { readClaim, isMissingFunction, UUID_RE, MIN_RANKED_MS, SWAP_MS } from './_lib/progress.js';
 
 const MAX_WRONG_ATTEMPTS = 50; // 세션당 오답 허용 횟수
-const MIN_STAGE_GAP_MS = 1500; // 단계 통과 사이가 이보다 짧으면 스크립트로 본다 (통과 연출만 약 1.8초). 랭킹에서만 뺀다
+const MIN_STAGE_GAP_MS = 10_000; // 서버가 잰 단계 통과 사이가 이보다 짧으면 스크립트로 본다 (답을 알아도 화면으로 풀면 넘는다). 랭킹에서만 뺀다
 const MAX_KEY_LENGTH = 200;
 
 const STAGE_KEY_RE = /^[1-8]$/;
@@ -70,6 +70,9 @@ export default async function handler(req, res) {
     p_max_wrong: MAX_WRONG_ATTEMPTS,
     p_min_ranked_ms: MIN_RANKED_MS,
   };
+  // 바꿔치기 검사를 먼저, 진행 확인과 같은 5분 기준으로 한다. finish_session_v2 는 랭킹 기준(10분)으로 검사해서 그대로 두면 GAME OVER 범위까지 넓어진다.
+  // 결과는 세션에 남고(통과 시각·tampered_at) 바로 아래 호출이 그것을 읽으므로 여기서는 보지 않는다
+  if (claim) await db().rpc('check_progress', { p_session_id: sessionId, ...claim, p_min_ranked_ms: SWAP_MS });
   let { data, error } = await db().rpc('finish_session_v2', {
     ...common,
     p_hints: hints,
