@@ -107,7 +107,10 @@ export function renderReceipt(root, { go, p, over = false }) {
             <p class="receipt-stamp" data-stamp hidden></p>
           </section>
           <div class="clear-side">
-            <dl class="clear-stats" data-stats></dl>
+            <div>
+              <dl class="clear-stats" data-stats></dl>
+              <p class="clear-stats-note" data-stats-note hidden></p>
+            </div>
             <div class="clear-actions">
               <button type="button" class="primary" data-ranking></button>
               <button type="button" data-share></button>
@@ -183,9 +186,13 @@ export function renderReceipt(root, { go, p, over = false }) {
   };
   $('[data-stats]').replaceChildren(
     stat(CLEAR.statTime, time),
-    stat(CLEAR.statRank, over ? NULL : rank ? CLEAR.rank(rank) : CLEAR.rankPending, 'is-rank'),
+    stat(CLEAR.statRank, over ? NULL : rank ? CLEAR.rank(rank) : CLEAR.rankNone, 'is-rank'),
     stat(CLEAR.statHints, CLEAR.hintCount(hints)),
   );
+  if (!over && !rank) {
+    $('[data-stats-note]').textContent = CLEAR.rankNoneWhy;
+    $('[data-stats-note]').hidden = false;
+  }
   // 같은 목록 자리에 클리어는 익힌 도구, 게임오버는 까닭
   const tools = over ? GAME_OVER.why : STAGES.filter((s) => s.toolUsage).map((s) => [shortTool(s.tool), s.toolUsage]);
   $('[data-tools-title]').textContent = over ? GAME_OVER.whyTitle : CLEAR.toolsTitle(tools.length);

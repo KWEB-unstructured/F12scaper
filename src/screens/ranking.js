@@ -3,6 +3,7 @@
 import { getRanking } from '../core/api.js';
 import { loadProgress } from '../core/state.js';
 import { formatDuration } from '../core/format.js';
+import { CLEAR } from '../content/story.js';
 
 export function renderRanking(root, { go }) {
   root.innerHTML = `
@@ -37,7 +38,7 @@ export function renderRanking(root, { go }) {
 
   // 내 기록이 있으면 표 위에 한 줄로 보여 준다
   if (result) {
-    $('[data-mine]').textContent = `내 기록 · ${myRank ? `${myRank}위` : '집계 중'} · ${formatDuration(result.finalTime)}`;
+    $('[data-mine]').textContent = `내 기록 · ${myRank ? `${myRank}위` : CLEAR.rankNoneMine} · ${formatDuration(result.finalTime)}`;
     $('[data-mine]').hidden = false;
   }
 

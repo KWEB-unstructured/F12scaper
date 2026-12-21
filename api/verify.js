@@ -13,7 +13,7 @@ import { penaltyMsFromHints, countHints, HINT_PENALTY_MIN } from '../src/core/ru
 import { readClaim, isMissingFunction, UUID_RE, MIN_RANKED_MS, SWAP_MS } from './_lib/progress.js';
 
 const MAX_WRONG_ATTEMPTS = 50; // 세션당 오답 허용 횟수
-const MIN_STAGE_GAP_MS = 10_000; // 서버가 잰 단계 통과 사이가 이보다 짧으면 스크립트로 본다 (답을 알아도 화면으로 풀면 넘는다). 랭킹에서만 뺀다
+const MIN_STAGE_GAP_MS = 5_000; // 서버가 잰 단계 통과 사이(통과 연출 포함)가 이보다 짧으면 스크립트로 본다. 실제로 6단계를 10초에 푼 사람이 있다. 랭킹에서만 뺀다
 const MAX_KEY_LENGTH = 200;
 
 const STAGE_KEY_RE = /^[1-8]$/;
